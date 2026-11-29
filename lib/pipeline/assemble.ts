@@ -26,6 +26,8 @@ export const BlocksSchema = z.object({
   camera: z.string(),
   keep_original_pose: z.boolean(),
   frame_extension: z.string(),
+  /** 사용자가 배경·장소·복장·조명·날씨 변경을 요청했을 때만, 샷 안에서 바뀌는 과정을 쓴 영어 문장. 아니면 "" */
+  scene_change: z.string(),
   /** 핵심 동작 한 줄 요약 (화면 미리보기용, 프롬프트에는 넣지 않음) */
   event: z.string(),
   /** 순서대로 이어지는 동작 서술. 시간은 내부 배분용 (기본 출력은 순서 서술) */
@@ -74,9 +76,36 @@ export type AssembleContext = {
   allowFrameExtension?: boolean;
   /** 시선: auto = 사용자가 말한 대로(말이 없으면 시선 문장 없음), camera = 렌즈 응시 */
   gaze?: "auto" | "camera";
-  /** 샷 안 시간 표기: sequential = 순서 서술(공식 예시 방식), timed = 구간 시간 표기 */
+  /** 샷 안 시간 표기: sequential = 순서 서술(공식 예시 방식), timed = [0s-2s] 구간 시간 표기 */
   segmentRender?: "sequential" | "timed";
+  /**
+   * 장면 서술 방식: full = 스타일·피사체·구도·장소·조명을 다시 서술(옛 방식, 시작·끝 모드),
+   * anchor = "<Picture 1>에서 그대로 이어진다" 한 문장 + 바뀌는 것만 (H3가 장면을 새로 만들지 않게)
+   */
+  sceneRender?: "full" | "anchor";
 };
+
+/** anchor 방식에서 첫 동작 앞에 붙여 0초부터 바로 움직이게 한다 (느림 제외) */
+export const START_NOW = "Right from the start, ";
+
+/** anchor 방식의 기준 문장: 원본에서 그대로 이어지고, 바뀌는 것은 scene_change뿐 */
+function anchorSentences(blocks: Blocks, ctx: AssembleContext, noun: string | null) {
+  const change = sentence(fixRefs(blocks.scene_change));
+  const art = ctx.imageType === "photo" ? [] : ["art style"];
+  if (!change) {
+    const keep = [noun ?? "subject", ...(noun ? ["outfit"] : []), "framing", "background", "lighting", ...art];
+    return [`The video continues directly from <Picture 1>, keeping the same ${listJoin(keep)}.`];
+  }
+  return [
+    noun
+      ? `The video continues directly from <Picture 1>, and the ${noun} keeps the same face and body throughout.`
+      : "The video continues directly from <Picture 1>.",
+    change,
+    `Everything else stays as in <Picture 1>.`,
+  ];
+}
+
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** 프레임 확장(전신 보이기)을 허용하는 사용자 표현. 없으면 원본 구도 유지 (모델이 멋대로 넓히지 않게) */
 const FRAME_EXTENSION_HINT =
@@ -161,10 +190,20 @@ export function assemblePrompt(blocks: Blocks, ctx: AssembleContext) {
 
   // [Shot 1] 이미지 기준점: 스타일 → 피사체(복장·소품) → 구도 → 장소·조명 → (자세 유지·프레임 확장·카메라) → 동작
   const parts: string[] = [];
-  parts.push(sentence(`${styleFor(blocks, ctx)}, ${[who, subject].filter(Boolean).join(" ")}`));
-  parts.push(sentence(fixRefs(blocks.composition)));
-  parts.push(sentence(fixRefs(blocks.location)));
-  parts.push(sentence(fixRefs(blocks.lighting)));
+  const anchor = ctx.sceneRender === "anchor" && !ctx.endFrame;
+  if (anchor) {
+    // 장면을 다시 서술하면 H3가 새 장면을 만든다(2026-11-29 ComfyUI 확인) → 기준 문장 + 바뀌는 것만
+    const style = blocks.style.trim().replace(/[.,]\s*$/, "");
+    if (style) parts.push(sentence(capitalize(style)));
+    parts.push(...anchorSentences(blocks, ctx, noun));
+  } else {
+    parts.push(sentence(`${styleFor(blocks, ctx)}, ${[who, subject].filter(Boolean).join(" ")}`));
+    parts.push(sentence(fixRefs(blocks.composition)));
+    parts.push(sentence(fixRefs(blocks.location)));
+    parts.push(sentence(fixRefs(blocks.lighting)));
+    // 사용자가 요청한 배경·복장 등 변경 (전환 허용, 인물은 위 분석 서술로 고정). 시작·끝 모드에서도 넣는다
+    parts.push(sentence(dropEndRefs(fixRefs(blocks.scene_change))));
+  }
   if (blocks.keep_original_pose && Who) parts.push(`${Who} stays in the same position and pose as in <Picture 1>.`);
   if (ctx.allowFrameExtension) parts.push(sentence(fixRefs(blocks.frame_extension)));
   parts.push(blocks.camera.trim() ? sentence(fixRefs(blocks.camera)) : "The camera stays static.");
@@ -179,7 +218,15 @@ export function assemblePrompt(blocks: Blocks, ctx: AssembleContext) {
       .replace(/(?:^|(?<=[.!?]\s))The camera\b[^.!?]*[.!?]?/g, "")
       .replace(/\s{2,}/g, " ")
       .trim();
-  let segments = blocks.segments.map((s) => ({ ...s, action: dropEndRefs(dropCam(fixRefs(s.action.split(ctx.placeholder).join("").trim()))) }));
+  // 요청한 변경(장면 전환·복장 변경)은 scene_change 한 곳에서만: 동작 안에 또 쓰면 그 문장을 지운다
+  const dropChange = (t: string) =>
+    blocks.scene_change.trim()
+      ? t
+          .split(/(?<=[.!?])\s+/)
+          .filter((x) => !/\b(scene|background|setting|surroundings|location)\b[^.!?]*\b(transition|change|shift|transform|turn)s?\b|\b(outfit|clothes|clothing)\b[^.!?]*\bchanges?\b/i.test(x))
+          .join(" ")
+      : t;
+  let segments = blocks.segments.map((s) => ({ ...s, action: dropEndRefs(dropCam(dropChange(fixRefs(s.action.split(ctx.placeholder).join("").trim())))) }));
   const pick = (n: number) => Math.min(Math.max(n, 0), segments.length - 1);
   if (ctx.keyMode === "placeholder") {
     const i = pick(blocks.key_action_segment);
@@ -204,8 +251,15 @@ export function assemblePrompt(blocks: Blocks, ctx: AssembleContext) {
     segments = segments.map((s, j) => (j === i ? { ...s, action: `${sentence(s.action)} ${said}` } : s));
   }
   const norm = normalizeSegments(segments, ctx.duration, ctx.pace);
+  // anchor 방식: 첫 동작을 0초부터 바로 시작 (정지 상태 서술로 시작하면 H3가 동작을 영상 끝으로 미룬다)
+  if (anchor && ctx.pace !== "slow" && ctx.segmentRender !== "timed" && norm.length) {
+    // 모델이 예시를 따라 "Right from the start,"를 직접 써도 한 번만
+    const first = sentence(norm[0].action).replace(/^(?:right\s+)?from the (?:very )?start,?\s*/i, "");
+    norm[0] = { ...norm[0], action: START_NOW + lowerFirst(capitalize(first)) };
+  }
   if (ctx.segmentRender === "timed") {
-    for (const s of norm) parts.push(`From ${s.start}s to ${s.end}s, ${lowerFirst(sentence(s.action))}`);
+    // 구간 시간 표기 [0s-2s] (속도별 배분은 normalizeSegments·생성 지시문)
+    for (const s of norm) parts.push(`[${s.start}s-${s.end}s] ${capitalize(sentence(s.action).replace(/^(?:Then|Next|Finally|After that),?\s+/i, ""))}`);
   } else {
     for (const s of norm) parts.push(sentence(s.action));
   }

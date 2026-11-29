@@ -24,6 +24,7 @@ const blocks: Blocks = {
   camera: "",
   keep_original_pose: false,
   frame_extension: "",
+  scene_change: "",
   event: "she walks along the shoreline and waves",
   segments: [
     { start: 0, end: 3, action: "She breathes in and starts to turn toward the sea" },
@@ -109,11 +110,11 @@ describe("assemblePrompt (MiniMax H3 공식 구조)", () => {
     );
   });
 
-  it("시간 표기: 기본은 순서 서술, timed면 From Xs to Ys", () => {
+  it("시간 표기: 기본은 순서 서술, timed면 [0s-3s]", () => {
     expect(assemblePrompt(blocks, photo)).not.toMatch(/From \d+s to/);
     const t = assemblePrompt(blocks, { ...photo, segmentRender: "timed" });
-    expect(t).toContain("From 0s to 3s, she breathes in");
-    expect(t).toContain("From 3s to 8s, then she raises");
+    expect(t).toContain("[0s-3s] She breathes in");
+    expect(t).toContain("[3s-8s] She raises");
   });
 });
 
@@ -352,5 +353,83 @@ describe("시작·끝 이미지 (FL2VA)", () => {
     expect(check(single.replace("waves.", "waves like <Picture 2>."))).toContain("PICTURE_REF");
     // 한 장 결과를 두 장 검사에 넣으면 (정렬 문장이 다름) 위반
     expect(ok(single)).toContain("EMPTY");
+  });
+});
+
+describe("anchor 방식 (장면 재서술 없이 원본에서 이어짐)", () => {
+  const anchor: AssembleContext = { ...photo, sceneRender: "anchor" };
+
+  it("기준 문장만 쓰고 장소·조명·구도·스타일 단어는 넣지 않는다", () => {
+    const d = assemblePrompt(blocks, anchor).split("\n")[2];
+    expect(d).toContain(
+      "[Shot 1] The video continues directly from <Picture 1>, keeping the same woman, outfit, framing, background and lighting. The camera stays static.",
+    );
+    expect(d).not.toMatch(/sandy beach|sunset light|waist-up|Live-action|linen shirt/);
+  });
+
+  it("첫 동작은 바로 시작 (느림·timed는 그대로)", () => {
+    const d = assemblePrompt(blocks, anchor).split("\n")[2];
+    expect(d).toContain("Right from the start, she breathes in and starts to turn toward the sea.");
+    expect(assemblePrompt(blocks, { ...anchor, pace: "slow" })).not.toContain("Right from the start");
+  });
+
+  it("요청한 변경이 있으면 인물 유지 + 변경 문장 + 나머지 유지", () => {
+    const d = assemblePrompt({ ...blocks, scene_change: "the beach gradually turns into a snowy street" }, anchor).split("\n")[2];
+    expect(d).toContain(
+      "The video continues directly from <Picture 1>, and the woman keeps the same face and body throughout. The beach gradually turns into a snowy street. Everything else stays as in <Picture 1>.",
+    );
+  });
+
+  it("일러스트는 화풍 유지, 사람이 중심이 아니면 subject, 사용자 스타일은 앞에", () => {
+    expect(assemblePrompt(blocks, { ...anchor, imageType: "illustration" })).toContain("background, lighting and art style.");
+    expect(assemblePrompt({ ...blocks, subject_noun: "none" }, { ...anchor, personCentric: false })).toContain(
+      "keeping the same subject, framing, background and lighting.",
+    );
+    expect(assemblePrompt({ ...blocks, style: "watercolor look" }, anchor)).toContain("[Shot 1] Watercolor look. The video continues");
+  });
+
+  it("시작·끝 모드는 anchor를 쓰지 않는다", () => {
+    const p = assemblePrompt(blocks, { ...anchor, endFrame: true });
+    expect(p).not.toContain("continues directly");
+    expect(p).toContain("sandy beach");
+  });
+
+  it("출력 검사 통과", () => {
+    const prompt = assemblePrompt(blocks, anchor);
+    expect(checkOutput({ profile, prompt, mode: "auto", inputWasSuggestive: false })).toEqual([]);
+  });
+});
+
+describe("anchor: 모델이 시작 문구를 직접 써도", () => {
+  it("Right from the start는 한 번만", () => {
+    const b = { ...blocks, segments: [{ start: 0, end: 8, action: "Right from the start, the woman brings both hands up" }] };
+    const p = assemblePrompt(b, { ...photo, sceneRender: "anchor" });
+    expect(p.split("Right from the start").length - 1).toBe(1);
+    expect(p).toContain("Right from the start, the woman brings both hands up.");
+  });
+});
+
+describe("분석 서술 + 요청한 변경 (full)", () => {
+  it("장면 서술 뒤, 카메라 앞에 변경 문장", () => {
+    const d = assemblePrompt({ ...blocks, scene_change: "The scene then transitions to a sunlit classroom" }, { ...photo, segmentRender: "timed" }).split("\n")[2];
+    const idx = ["linen shirt", "sandy beach", "sunset light", "transitions to a sunlit classroom.", "The camera stays static.", "[0s-3s]"].map((x) => d.indexOf(x));
+    expect(idx.every((i) => i > 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+  });
+});
+
+describe("요청한 변경은 한 번만", () => {
+  it("동작 안에 같은 전환 문장이 또 나오면 지운다", () => {
+    const b = {
+      ...blocks,
+      scene_change: "The scene transitions to a classroom, and the woman's outfit changes to a school uniform",
+      segments: [
+        { start: 0, end: 4, action: "The scene transitions to a classroom, and the woman's outfit changes to a school uniform. She slowly brings both hands up" },
+        { start: 4, end: 8, action: "She places her hands over her heart" },
+      ],
+    };
+    const d = assemblePrompt(b, { ...photo, segmentRender: "timed" }).split("\n")[2];
+    expect(d.split("transitions to a classroom").length - 1).toBe(1);
+    expect(d).toContain("[0s-4s] She slowly brings both hands up.");
   });
 });

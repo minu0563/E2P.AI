@@ -352,6 +352,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       subject: a.subject,
       scene: a.scene,
       clothing: a.appearance,
+      hair: a.hair,
       pose: a.pose,
       composition: a.composition,
       lighting: a.lighting,
@@ -367,6 +368,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
         subject: e.subject,
         scene: e.scene,
         clothing: e.appearance,
+        hair: e.hair,
         pose: e.pose,
         composition: e.composition,
         lighting: e.lighting,
@@ -399,6 +401,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     allowFrameExtension: wantsFrameExtension([input.request, input.fields.key_action, input.fields.camera]),
     gaze: input.gaze ?? profile.gaze ?? "auto",
     segmentRender: profile.segment_render ?? "sequential",
+    sceneRender: profile.scene_render ?? "full",
   };
   const hasDialogue = !!ctx.dialogue;
 

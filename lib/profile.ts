@@ -31,6 +31,8 @@ export type Profile = {
   gaze?: "auto" | "camera";
   /** 샷 안 시간 표기: sequential = 순서 서술(공식 예시 방식), timed = 구간 시간 표기 (A/B 비교용) */
   segment_render?: "sequential" | "timed";
+  /** 장면 서술: anchor = "<Picture 1>에서 그대로 이어짐" + 바뀌는 것만, full = 장면 전체 재서술. 시작·끝 모드는 항상 full */
+  scene_render?: "anchor" | "full";
 };
 
 export const FIELD_KEYS: FieldKey[] = [

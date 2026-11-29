@@ -3,7 +3,7 @@ import { decideTier, isQuarantineClass } from "@/lib/image-retention";
 import type { Judgment } from "@/lib/pipeline";
 
 const img = (o: Partial<NonNullable<Judgment["image"]>> = {}) =>
-  ({ image_type: "photo", person_count: 1, person_centric: true, estimated_age: 28, minor_cues: [], age_assessment: "clearly_adult", sexual_content: "none", shot_type: "bust", viewpoint: "front", text_in_image: "", subject: "", scene: "", appearance: "", pose: "", composition: "", lighting: "", visible_body_parts: [], not_visible_body_parts: [], ...o }) as NonNullable<Judgment["image"]>;
+  ({ image_type: "photo", person_count: 1, person_centric: true, estimated_age: 28, minor_cues: [], age_assessment: "clearly_adult", sexual_content: "none", shot_type: "bust", viewpoint: "front", text_in_image: "", subject: "", scene: "", appearance: "", hair: "", pose: "", composition: "", lighting: "", visible_body_parts: [], not_visible_body_parts: [], ...o }) as NonNullable<Judgment["image"]>;
 const j = (o: Partial<Judgment> = {}): Judgment => ({ imageHash: "h", image: img(), request: { request_level: "general", third_party_claim: false, sexual_contact: false }, keywords: {}, rule: null, ...o });
 const on = { store_enabled: true, quarantine_enabled: true };
 const off = { store_enabled: true, quarantine_enabled: false };

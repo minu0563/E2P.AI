@@ -13,6 +13,7 @@ const blocks: Blocks = {
   camera: "",
   keep_original_pose: false,
   frame_extension: "",
+  scene_change: "",
   event: "she turns and waves",
   segments: [
     { start: 0, end: 3, action: "She breathes in and starts to turn toward the sea" },

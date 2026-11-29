@@ -103,6 +103,7 @@
     }
   ],
   "gaze": "auto",
-  "segment_render": "sequential",
-  "_comment": "자세·인물 행동은 핵심 동작으로 합침(모델이 자세·흐름을 자동 구성). tier: 나중에 유료 세밀 조절용 표시. gaze: 시선 기본값(auto|camera). segment_render: 샷 안 시간 표기(sequential=공식 예시처럼 순서 서술, timed=From Xs to Ys). 출력은 MiniMax H3 공식 구조(정렬 문장 + integrated_multimodal_description / overall_soundscape / non_diegetic_music)."
+  "segment_render": "timed",
+  "scene_render": "full",
+  "_comment": "자세·인물 행동은 핵심 동작으로 합침(모델이 자세·흐름을 자동 구성). tier: 나중에 유료 세밀 조절용 표시. gaze: 시선 기본값(auto|camera). segment_render: 샷 안 시간 표기(sequential=순서 서술, timed=[0s-2s] 구간). scene_render: full=이미지 분석 서술 + 요청한 변경, anchor=원본에서 이어짐 한 문장. 출력은 MiniMax H3 공식 구조(정렬 문장 + integrated_multimodal_description / overall_soundscape / non_diegetic_music)."
 }

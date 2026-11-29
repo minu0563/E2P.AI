@@ -547,6 +547,7 @@ export function Generator({
                   className="col-span-2"
                   label={t.dialogueMode}
                   value={dialogueMode}
+                  disabled={!values.dialogue?.trim()}
                   onChange={setDialogueMode}
                   options={(["on_screen", "voiceover"] as const).map((d) => ({ value: d, label: t.dialogueModes[d] ?? d }))}
                 />

@@ -67,13 +67,6 @@
       "tier": "basic"
     },
     {
-      "key": "camera",
-      "group": "direction",
-      "label": "카메라",
-      "hint": "예: 천천히 다가가기, 차를 따라가기 (비우면 고정 카메라)",
-      "tier": "advanced"
-    },
-    {
       "key": "lighting",
       "group": "direction",
       "label": "조명·색감",

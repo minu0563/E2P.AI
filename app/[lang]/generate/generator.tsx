@@ -666,7 +666,7 @@ export function Generator({
 }
 
 /** 첫 생성 전 확인 창: 핵심 금지 사항 + 약관·정책 링크 + 확인 체크 → 기록 후 원래 요청을 다시 보낸다 */
-function PolicyAck({ t, onClose, onDone }: { t: Dictionary["generator"]["ack"]; onClose: () => void; onDone: () => void }) {
+export function PolicyAck({ t, onClose, onDone }: { t: Dictionary["generator"]["ack"]; onClose: () => void; onDone: () => void }) {
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

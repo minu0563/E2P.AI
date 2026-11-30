@@ -168,6 +168,10 @@ export function ResultPanel({
               <button onClick={onRegenerate} disabled={!canRegenerate} className="btn btn-ghost disabled:opacity-40">
                 {t.regenerate}
               </button>
+              {/* 변환기로 이동만 한다 (변환은 그 화면에서 버튼을 눌러야 실행) */}
+              <Link href={`/convert?source=${encodeURIComponent(result.requestId)}`} className="btn btn-ghost">
+                {t.convert}
+              </Link>
               {!result.loaded && (
                 <div className="ml-auto flex items-center gap-1 text-xs text-muted">
                   <span className="mr-1">{t.rate}</span>

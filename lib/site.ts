@@ -25,6 +25,7 @@ export const LEGAL = {
 /** 라벨은 사전(dict.nav / dict.footer)의 키 */
 export const NAV = [
   { href: "/generate", key: "generate" },
+  { href: "/convert", key: "convert" },
   { href: "/guide", key: "guide" },
   { href: "/faq", key: "faq" },
 ] as const;

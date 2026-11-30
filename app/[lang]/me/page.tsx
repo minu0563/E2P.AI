@@ -173,7 +173,7 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
               {logs.map((l) => (
                 <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="block truncate">{l.requestText || t.noRequestText}</span>
+                    <span className="block truncate">{l.mode === "convert" ? t.convertLabel : l.requestText || t.noRequestText}</span>
                     <span className="font-mono text-[11px] text-faint">
                       {d(l.createdAt)} ·{" "}
                       <span className={l.outcome === "ok" ? "text-ok" : l.outcome === "block" ? "text-warn" : ""}>
@@ -184,7 +184,11 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
                   <span className="flex gap-3">
                     {l.outcome === "ok" && l.input && (
                       <Link
-                        href={`/generate?load=${l.requestId}`}
+                        href={
+                          l.mode === "convert"
+                            ? `/convert?${l.sourceRequestId ? `source=${l.sourceRequestId}&` : ""}view=${l.requestId}`
+                            : `/generate?load=${l.requestId}`
+                        }
                         className="text-xs font-medium underline decoration-accent underline-offset-4 hover:text-accent"
                       >
                         {t.open}

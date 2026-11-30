@@ -33,6 +33,8 @@ export type Profile = {
   segment_render?: "sequential" | "timed";
   /** 장면 서술: anchor = "<Picture 1>에서 그대로 이어짐" + 바뀌는 것만, full = 장면 전체 재서술. 시작·끝 모드는 항상 full */
   scene_render?: "anchor" | "full";
+  /** 출력 형식 (lib/pipeline/formats). 없으면 h3 */
+  output_format?: "h3" | "wan";
 };
 
 export const FIELD_KEYS: FieldKey[] = [

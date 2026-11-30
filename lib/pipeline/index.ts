@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { safetyConfig } from "@/system/config";
 import { callLimits, getInferenceClient, models, type ChatRequest, type ChatResult } from "@/lib/inference";
 import { FIELD_KEYS, type Pace, type Profile } from "@/lib/profile";
-import { cameraSentence, type CameraPreset } from "@/lib/camera";
+import type { CameraPreset } from "@/lib/camera";
 import {
   ImageAnalysisSchema,
   RequestClassSchema,
@@ -16,19 +16,11 @@ import {
 import { decide, decideStartEnd, precheck, scanTexts, type Decision, type SafetyConfig } from "@/system/safety/engine";
 import { markBlocked, wasBlocked } from "@/system/safety/history";
 import { BLOCK_MESSAGES, type BlockCode } from "@/lib/safety/messages";
-import {
-  BlocksSchema,
-  assemblePrompt,
-  blocksJsonSchema,
-  checkOutput,
-  wantsFrameExtension,
-  type Blocks,
-  type Fields,
-  type KeyActionMode,
-} from "./assemble";
-import { checkQuality, type QualityWarning } from "./quality";
+import { wantsFrameExtension, type Fields, type KeyActionMode } from "./assemble";
+import type { QualityWarning } from "./quality";
+import { formatFor } from "./formats";
 import { GUIDES, START_END_GUIDES } from "@/system/guides";
-import { ANALYSIS_SYSTEM, ANALYSIS_USER, REQUEST_SYSTEM, generationSystem, requestUser } from "@/system/prompts";
+import { ANALYSIS_SYSTEM, ANALYSIS_USER, REQUEST_SYSTEM, requestUser } from "@/system/prompts";
 
 const config = safetyConfig as SafetyConfig;
 
@@ -96,6 +88,8 @@ export type PipelineResult =
       ok: true;
       requestId: string;
       prompt: string;
+      /** 부정 프롬프트 (형식이 쓰는 경우만, 예: Wan) */
+      negativePrompt?: string;
       /** 항목별 입력 칸 회색 미리보기용 (자동으로 채워진 값) */
       filled: Partial<Fields>;
       /** 안내 코드 (화면이 언어별 문구로 바꾼다): neutralized = 일부 표현 조정, dialogue_long = 대사가 김 */
@@ -330,12 +324,13 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       : "auto";
 
   const guide = loadGuide(profile, !!end);
+  const format = formatFor(profile);
   const e = analysisEnd;
   const userFields: Record<string, string> = Object.fromEntries(
     FIELD_KEYS.filter((k) => input.fields[k].trim()).map((k) => [k, input.fields[k].trim()]),
   );
   // 카메라 프리셋: 코드가 공식 문장을 만들고 모델 결과를 덮어쓴다 (모델에게도 알려 동작과 어긋나지 않게)
-  const presetCamera = input.camera ? cameraSentence(input.camera) : null;
+  const presetCamera = input.camera ? format.cameraSentence(input.camera) : null;
   if (presetCamera) userFields.camera = presetCamera;
   const payload = {
     key_action_mode: keyMode,
@@ -411,31 +406,30 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     try {
       const r = await client.chat({
         model: models.main(),
-        system: generationSystem(guide, { startEnd: !!end }),
+        system: format.system(guide, { startEnd: !!end }),
         user: JSON.stringify(payload),
         // 같은 모델이 이미지를 직접 보고 쓴다 (분석 결과는 확정 사실·안전 기준으로 함께 준다)
         images: end ? [input.image.base64, end.base64] : [input.image.base64],
-        schema: blocksJsonSchema,
+        schema: format.jsonSchema,
         temperature: attempt === 0 ? 0.4 : 0.2,
         maxTokens: callLimits.maxTokens.generation,
         timeoutMs: callLimits.timeoutMs.generation,
         contextTokens: models.numCtx(),
       });
       stages.push(stageLog(`generation#${attempt + 1}`, r));
-      let blocks: Blocks;
+      let blocks: unknown;
       try {
-        blocks = BlocksSchema.parse(JSON.parse(r.content));
-        if (presetCamera) blocks = { ...blocks, camera: presetCamera };
+        blocks = format.schema.parse(JSON.parse(r.content));
+        if (presetCamera) blocks = format.withCamera(blocks, presetCamera);
       } catch (e) {
         stages.push({ stage: `parse#${attempt + 1}`, error: String(e).slice(0, 200), head: r.content.slice(0, 120), tail: r.content.slice(-80) });
         continue;
       }
-      const prompt = assemblePrompt(blocks, ctx);
+      const out = format.assemble(blocks, ctx);
+      const { prompt } = out;
 
       // [6] 출력 검사
-      const violations = checkOutput({
-        profile,
-        prompt,
+      const violations = format.check(out, {
         mode: keyMode,
         inputWasSuggestive,
         neutralized: neutralize,
@@ -448,7 +442,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       }
 
       // [6b] 품질 검사: 기록만 (빈도를 본 뒤 재생성 여부를 정한다)
-      quality = checkQuality(blocks, ctx, {
+      quality = format.quality(blocks, ctx, {
         userTexts: [input.request, ...FIELD_KEYS.map((k) => input.fields[k])],
         notVisibleBodyParts: hiddenParts,
         imageFacts: [a.scene, a.lighting, a.subject, ...(e ? [e.scene, e.lighting, e.subject] : [])],
@@ -475,14 +469,8 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
         ok: true,
         requestId,
         prompt,
-        filled: {
-          scene: blocks.location,
-          appearance: a.appearance,
-          ...(keyMode === "auto" && { key_action: blocks.event }),
-          camera: blocks.camera || "고정 카메라",
-          lighting: blocks.lighting,
-          audio: blocks.soundscape,
-        },
+        ...(out.negativePrompt && { negativePrompt: out.negativePrompt }),
+        filled: format.filled(blocks, { appearance: a.appearance }, keyMode),
         notices: [
           ...(neutralize ? (["neutralized"] as const) : []),
           ...(quality.includes("DIALOGUE_TOO_LONG") ? (["dialogue_long"] as const) : []),

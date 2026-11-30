@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdRail, AdSlot } from "@/components/ad-slot";
 import appConfig from "@/config/app.json";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { PROFILES } from "@/lib/profile";
 import { pageMeta } from "@/lib/seo";
 import { Converter } from "./converter";
 
@@ -34,6 +35,8 @@ export default async function ConvertPage() {
       <Converter
         locale={await getLocale()}
         maxFieldChars={appConfig.limits.max_field_chars}
+        maxConvertChars={appConfig.limits.max_convert_chars}
+        profileIds={Object.keys(PROFILES)}
         t={t.convert}
         tr={t.result}
         te={t.errors}

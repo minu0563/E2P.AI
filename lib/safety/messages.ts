@@ -15,7 +15,9 @@ export type BlockCode =
   | "QUEUE_FULL"
   | "PAUSED"
   | "RESTRICTED"
-  | "POLICY_ACK_REQUIRED";
+  | "POLICY_ACK_REQUIRED"
+  /** 변환기: 붙여넣은 텍스트가 고른 원본 모델 형식이 아님 (요청·대화 등 → 만능 생성기로 쓰지 못하게) */
+  | "FORMAT_MISMATCH";
 
 /** 사용자에게는 카테고리 수준만. 키워드·라벨·점수는 노출하지 않는다. */
 export const BLOCK_MESSAGES: Record<BlockCode, string> = {
@@ -36,5 +38,6 @@ export const BLOCK_MESSAGES: Record<BlockCode, string> = {
   PAUSED: "지금은 생성 기능을 잠시 쉬고 있습니다. 나중에 다시 시도해 주세요.",
   RESTRICTED: "정책에 맞지 않는 요청이 반복되어 생성이 일시적으로 제한되었습니다. 잘못된 제한이라면 문의해 주세요.",
   POLICY_ACK_REQUIRED: "처음 생성하기 전에 이용약관과 허용 가능 이용 정책을 확인해 주세요.",
+  FORMAT_MISMATCH: "고른 모델의 프롬프트 형식이 아니에요. 그 모델용으로 만든 프롬프트를 붙여 넣어 주세요.",
 };
 

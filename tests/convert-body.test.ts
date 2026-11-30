@@ -18,3 +18,14 @@ describe("변환 요청 본문: 클라이언트가 보낸 IR·결과는 받지 �
     expect(ConvertBody.safeParse({ source: { kind: "internal", requestId: id }, target: "x", extras: { sound: "a".repeat(1000) } }).success).toBe(false);
   });
 });
+
+describe("외부 붙여넣기 본문", () => {
+  it("원본 모델 + 텍스트, 길이 제한", () => {
+    expect(ConvertBody.safeParse({ source: { kind: "external", profile: "wan22-i2v", text: "The woman waves." }, target: "minimax-h3-i2v" }).success).toBe(true);
+    expect(ConvertBody.safeParse({ source: { kind: "external", profile: "wan22-i2v", text: "a".repeat(2001) }, target: "x" }).success).toBe(false);
+    expect(ConvertBody.safeParse({ source: { kind: "external", profile: "wan22-i2v", text: "   " }, target: "x" }).success).toBe(false);
+  });
+  it("외부 본문에도 IR을 끼워 넣을 수 없다", () => {
+    expect(ConvertBody.safeParse({ source: { kind: "external", profile: "wan22-i2v", text: "x", ir: {} }, target: "x" }).success).toBe(false);
+  });
+});

@@ -27,6 +27,12 @@ export type ConvertPlan = {
 /** 대상에 꼭 있어야 의미가 사는 항목 (비면 안내). 나머지는 비어도 정상 (카메라 = 고정, 음악 = 없음 등) */
 const NEEDED: IrField[] = ["scene_description", "sound"];
 
+/** 모델 기준 추가 입력 칸: 대상에는 있고 원본 모델은 쓰지 않는 칸 (외부 변환은 읽기 전에 이것으로 칸을 보여 준다) */
+export function modelExtraInputs(source: Profile, target: Profile): ExtraInputKey[] {
+  const src = new Set<IrField>(formatFor(source).ir.fields);
+  return formatFor(target).ir.extraInputs.filter((k) => !src.has(k));
+}
+
 /** 같은 모드(i2v)의 다른 모델만 변환 대상 */
 export function canConvert(source: Profile, target: Profile) {
   return source.mode === target.mode && source.profile !== target.profile;

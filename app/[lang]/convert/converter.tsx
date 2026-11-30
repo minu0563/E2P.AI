@@ -64,6 +64,8 @@ const ID = /^[\w-]{1,64}$/;
 export function Converter({
   locale,
   maxFieldChars,
+  maxConvertChars,
+  profileIds,
   t,
   tr,
   te,
@@ -73,6 +75,9 @@ export function Converter({
 }: {
   locale: string;
   maxFieldChars: number;
+  maxConvertChars: number;
+  /** 붙여넣기 원본으로 고를 수 있는 모델 */
+  profileIds: string[];
   t: Dictionary["convert"];
   tr: Dictionary["result"];
   te: Record<string, string>;
@@ -95,6 +100,11 @@ export function Converter({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ackOpen, setAckOpen] = useState(false);
   const [copied, setCopied] = useState<"prompt" | "negative" | null>(null);
+  // 원본 고르기: 생성 기록에서 | 직접 붙여넣기
+  const [pickMode, setPickMode] = useState<"history" | "paste">("history");
+  const [pasteModel, setPasteModel] = useState(profileIds[0] ?? "");
+  const [pasteText, setPasteText] = useState("");
+  const [pasteInfo, setPasteInfo] = useState<{ targets: TargetInfo[]; cost: number } | null>(null);
 
   const name = (p?: string | null) => (p ? (models[p] ?? p) : "-");
   const list = (keys: string[]) => keys.map((k) => t.fields[k] ?? k).join(", ");
@@ -165,6 +175,23 @@ export function Converter({
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [loadSource, openSaved]);
 
+  useEffect(() => {
+    if (pickMode !== "paste" || !pasteModel) return;
+    let live = true;
+    fetch(`/api/convert?model=${encodeURIComponent(pasteModel)}`)
+      .then(async (r) => {
+        if (r.status === 401) return setInfoError("login");
+        const d = await r.json();
+        if (!live || !d.ok) return;
+        setPasteInfo({ targets: d.targets, cost: d.cost });
+        setTarget((cur) => (d.targets.some((x: TargetInfo) => x.profile === cur) ? cur : (d.targets[0]?.profile ?? "")));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pickMode, pasteModel]);
+
   function pick(id: string) {
     setSourceId(id);
     setFromGenerator(false);
@@ -174,16 +201,21 @@ export function Converter({
     void loadSource(id);
   }
 
-  const targetInfo = info?.targets.find((x) => x.profile === target) ?? null;
+  const paste = !sourceId && pickMode === "paste";
+  const targets = paste ? (pasteInfo?.targets ?? []) : (info?.targets ?? []);
+  const targetInfo = targets.find((x) => x.profile === target) ?? null;
+  const cost = paste ? (pasteInfo?.cost ?? 1) : (info?.cost ?? 1);
+  const free = !paste && !!info?.free;
 
   async function submit() {
-    if (!sourceId || !targetInfo || loading) return;
+    if ((!sourceId && !paste) || !targetInfo || loading) return;
+    if (paste && !pasteText.trim()) return;
     setLoading(true);
     setFailure(null);
     setCopied(null);
     try {
       const body = {
-        source: { kind: "internal", requestId: sourceId },
+        source: paste ? { kind: "external", profile: pasteModel, text: pasteText } : { kind: "internal", requestId: sourceId },
         target,
         extras: Object.fromEntries(targetInfo.extraInputs.map((k) => [k, extras[k] ?? ""]).filter(([, v]) => v.trim())),
         ...(extras.dialogue?.trim() && { dialogueMode }),
@@ -208,13 +240,13 @@ export function Converter({
           notices: r.notices,
         });
         // 새로고침하면 저장된 결과를 연다 (다시 변환하지 않는다)
-        setUrl(sourceId, r.requestId);
+        setUrl(paste ? null : sourceId, r.requestId);
         // 무료 권리를 썼으면 다음 변환부터 크레딧
         setInfo((i) => (i ? { ...i, free: false } : i));
       } else {
         setResult(null);
         setFailure({ code: r.code, message: (r.code === "SYSTEM_ERROR" ? t.SYSTEM_ERROR : te[r.code]) ?? r.message, creditNotice: r.creditNotice, abuseNotice: r.abuseNotice });
-        if (r.code === "SYSTEM_ERROR") void loadSource(sourceId); // 무료 권리가 되돌아왔을 수 있다
+        if (r.code === "SYSTEM_ERROR" && sourceId) void loadSource(sourceId); // 무료 권리가 되돌아왔을 수 있다
       }
     } catch {
       setFailure({ code: "SYSTEM_ERROR", message: t.SYSTEM_ERROR });
@@ -228,6 +260,72 @@ export function Converter({
     await navigator.clipboard.writeText(kind === "prompt" ? result.prompt : (result.negativePrompt ?? ""));
     setCopied(kind);
   }
+
+  /** 대상 모델·추가 입력·변환 버튼 (내부·붙여넣기 공통). 컴포넌트가 아니라 함수로 불러 입력 칸이 다시 만들어지지 않는다 */
+  const targetForm = () => (
+    <>
+        {targets.length === 0 ? (
+          <p className="text-sm text-muted">{t.targetNone}</p>
+        ) : (
+          <>
+            <Select
+              label={t.target}
+              value={target}
+              onChange={(v) => setTarget(v)}
+              options={targets.map((x) => ({ value: x.profile, label: name(x.profile) }))}
+            />
+
+            {targetInfo && (
+              <div className="space-y-1.5 text-xs text-muted">
+                {targetInfo.excluded.length > 0 && <p>{fmt(t.willExclude, { model: name(target), list: list(targetInfo.excluded) })}</p>}
+                {targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim()).length > 0 && (
+                  <p>{fmt(t.willEmpty, { list: list(targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim())) })}</p>
+                )}
+                {targetInfo.durationChanged && <p>{fmt(t.durationChanged, { model: name(target), n: targetInfo.duration })}</p>}
+              </div>
+            )}
+
+            {targetInfo && targetInfo.extraInputs.length > 0 && (
+              <div className="rounded-md bg-bg/70 p-3">
+                <p className="text-sm font-semibold">{t.extras}</p>
+                <p className="mt-0.5 mb-3 text-xs text-muted">{fmt(t.extrasHelp, { model: name(target) })}</p>
+                <div className="grid gap-3">
+                  {targetInfo.extraInputs.map((k) => (
+                    <label key={k}>
+                      <span className="mb-1 block text-xs text-muted">{t.extraFields[k]?.label ?? k}</span>
+                      <input
+                        value={extras[k] ?? ""}
+                        maxLength={maxFieldChars}
+                        onChange={(e) => setExtras((x) => ({ ...x, [k]: e.target.value }))}
+                        placeholder={t.extraFields[k]?.hint}
+                        className={inputCls}
+                      />
+                    </label>
+                  ))}
+                  {targetInfo.extraInputs.includes("dialogue") && (
+                    <Select
+                      label={t.dialogueMode}
+                      value={dialogueMode}
+                      disabled={!extras.dialogue?.trim()}
+                      onChange={setDialogueMode}
+                      options={(["on_screen", "voiceover"] as const).map((d) => ({ value: d, label: dialogueModes[d] ?? d }))}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <button onClick={submit} disabled={loading || !targetInfo || (paste && !pasteText.trim())} className="btn btn-primary w-full py-3 disabled:opacity-50">
+                {loading ? t.converting : free || cost === 0 ? t.submitFree : fmt(t.submit, { cost })}
+              </button>
+              {free && <p className="mt-2 text-xs text-faint">{t.freeHelp}</p>}
+              {paste && cost > 0 && <p className="mt-2 text-xs text-faint">{fmt(t.pasteCost, { cost })}</p>}
+            </div>
+          </>
+        )}
+    </>
+  );
 
   if (infoError === "login") {
     return (
@@ -295,6 +393,56 @@ export function Converter({
         )}
 
         {!sourceId && (
+          <div role="tablist" aria-label={t.source} className="mb-4 flex w-fit rounded-md border border-border bg-surface p-0.5 text-sm">
+            {(["history", "paste"] as const).map((m) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={pickMode === m}
+                onClick={() => {
+                  setPickMode(m);
+                  setResult(null);
+                  setFailure(null);
+                }}
+                className={`rounded px-3 py-1.5 transition ${pickMode === m ? "bg-text font-semibold text-bg" : "text-muted hover:text-text"}`}
+              >
+                {m === "history" ? t.sourceHistory : t.sourcePaste}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {paste && (
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <Select
+                label={t.pasteModel}
+                value={pasteModel}
+                onChange={(v) => setPasteModel(v)}
+                options={profileIds.map((p) => ({ value: p, label: name(p) }))}
+              />
+              <div>
+                <textarea
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  maxLength={maxConvertChars}
+                  rows={9}
+                  placeholder={t.pastePlaceholder}
+                  className={`${inputCls} resize-y font-mono text-[12.5px]`}
+                />
+                <div className="mt-1 flex justify-between gap-3 text-[11px] text-faint">
+                  <span>{t.pasteHelp}</span>
+                  <span className="shrink-0 font-mono tabular-nums">
+                    {pasteText.length}/{maxConvertChars}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {targetForm()}
+          </div>
+        )}
+
+        {!sourceId && pickMode === "history" && (
           <div className="rounded-md bg-surface p-4">
             <p className="mb-3 text-sm text-muted">{t.sourcePick}</p>
             {picker === null ? (
@@ -349,65 +497,7 @@ export function Converter({
               )}
             </div>
 
-            {info.targets.length === 0 ? (
-              <p className="text-sm text-muted">{t.targetNone}</p>
-            ) : (
-              <>
-                <Select
-                  label={t.target}
-                  value={target}
-                  onChange={(v) => setTarget(v)}
-                  options={info.targets.map((x) => ({ value: x.profile, label: name(x.profile) }))}
-                />
-
-                {targetInfo && (
-                  <div className="space-y-1.5 text-xs text-muted">
-                    {targetInfo.excluded.length > 0 && <p>{fmt(t.willExclude, { model: name(target), list: list(targetInfo.excluded) })}</p>}
-                    {targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim()).length > 0 && (
-                      <p>{fmt(t.willEmpty, { list: list(targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim())) })}</p>
-                    )}
-                    {targetInfo.durationChanged && <p>{fmt(t.durationChanged, { model: name(target), n: targetInfo.duration })}</p>}
-                  </div>
-                )}
-
-                {targetInfo && targetInfo.extraInputs.length > 0 && (
-                  <div className="rounded-md bg-bg/70 p-3">
-                    <p className="text-sm font-semibold">{t.extras}</p>
-                    <p className="mt-0.5 mb-3 text-xs text-muted">{fmt(t.extrasHelp, { model: name(target) })}</p>
-                    <div className="grid gap-3">
-                      {targetInfo.extraInputs.map((k) => (
-                        <label key={k}>
-                          <span className="mb-1 block text-xs text-muted">{t.extraFields[k]?.label ?? k}</span>
-                          <input
-                            value={extras[k] ?? ""}
-                            maxLength={maxFieldChars}
-                            onChange={(e) => setExtras((x) => ({ ...x, [k]: e.target.value }))}
-                            placeholder={t.extraFields[k]?.hint}
-                            className={inputCls}
-                          />
-                        </label>
-                      ))}
-                      {targetInfo.extraInputs.includes("dialogue") && (
-                        <Select
-                          label={t.dialogueMode}
-                          value={dialogueMode}
-                          disabled={!extras.dialogue?.trim()}
-                          onChange={setDialogueMode}
-                          options={(["on_screen", "voiceover"] as const).map((d) => ({ value: d, label: dialogueModes[d] ?? d }))}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <button onClick={submit} disabled={loading || !targetInfo} className="btn btn-primary w-full py-3 disabled:opacity-50">
-                    {loading ? t.converting : info.free || info.cost === 0 ? t.submitFree : fmt(t.submit, { cost: info.cost })}
-                  </button>
-                  {info.free && <p className="mt-2 text-xs text-faint">{t.freeHelp}</p>}
-                </div>
-              </>
-            )}
+            {targetForm()}
           </div>
         )}
       </section>

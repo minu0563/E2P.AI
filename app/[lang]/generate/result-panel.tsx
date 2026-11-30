@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import { fmt } from "@/lib/i18n/format";
+import { FeedbackCard, feedbackSnoozed } from "./feedback-card";
 import type { FieldKey } from "@/lib/profile";
 
 export type Result =
@@ -54,11 +55,11 @@ function DebugBox({ lines, title }: { lines?: string[]; title: string }) {
   );
 }
 
-function sendFeedback(requestId: string, kind: "copy" | "like" | "dislike") {
+function sendCopied(requestId: string) {
   fetch("/api/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, kind }),
+    body: JSON.stringify({ requestId, kind: "copy" }),
   }).catch(() => {});
 }
 
@@ -84,7 +85,8 @@ export function ResultPanel({
 }) {
   const [copied, setCopied] = useState(false);
   const [copiedNeg, setCopiedNeg] = useState(false);
-  const [vote, setVote] = useState<"like" | "dislike" | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [rated, setRated] = useState(false);
   const [lastId, setLastId] = useState<string | undefined>();
 
   // 새 결과가 오면 상태 초기화
@@ -92,7 +94,9 @@ export function ResultPanel({
     setLastId(result?.requestId);
     setCopied(false);
     setCopiedNeg(false);
-    setVote(null);
+    setRated(false);
+    // 새로 만든 결과가 나오면 평가 카드를 띄운다 (기록에서 연 결과·이 탭에서 두 번 닫은 뒤에는 자동으로 띄우지 않음)
+    setFeedbackOpen(!!result?.ok && !result.loaded && !feedbackSnoozed());
   }
 
   const [appealBefore, appealAfter] = t.appeal.split("{link}");
@@ -159,7 +163,7 @@ export function ResultPanel({
                 onClick={async () => {
                   await navigator.clipboard.writeText(result.prompt);
                   setCopied(true);
-                  sendFeedback(result.requestId, "copy");
+                  sendCopied(result.requestId);
                 }}
                 className="btn btn-primary"
               >
@@ -173,26 +177,13 @@ export function ResultPanel({
                 {t.convert}
               </Link>
               {!result.loaded && (
-                <div className="ml-auto flex items-center gap-1 text-xs text-muted">
-                  <span className="mr-1">{t.rate}</span>
-                  {(["like", "dislike"] as const).map((k) => (
-                    <button
-                      key={k}
-                      aria-pressed={vote === k}
-                      aria-label={k === "like" ? t.like : t.dislike}
-                      onClick={() => {
-                        if (vote) return;
-                        setVote(k);
-                        sendFeedback(result.requestId, k);
-                      }}
-                      className={`rounded-md border px-2 py-1 ${
-                        vote === k ? "border-line bg-text text-bg" : "border-border hover:border-line"
-                      } ${vote && vote !== k ? "opacity-40" : ""}`}
-                    >
-                      {k === "like" ? "👍" : "👎"}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  onClick={() => !rated && setFeedbackOpen(true)}
+                  disabled={rated}
+                  className="ml-auto text-xs text-muted underline decoration-border underline-offset-4 hover:text-text disabled:no-underline"
+                >
+                  {rated ? t.rated : t.rateCta}
+                </button>
               )}
             </div>
 
@@ -234,6 +225,18 @@ export function ResultPanel({
           </div>
         )}
       </div>
+      {feedbackOpen && result?.ok && (
+        <FeedbackCard
+          key={result.requestId}
+          requestId={result.requestId}
+          t={t.feedback}
+          onClose={() => setFeedbackOpen(false)}
+          onSent={() => {
+            setFeedbackOpen(false);
+            setRated(true);
+          }}
+        />
+      )}
     </section>
   );
 }

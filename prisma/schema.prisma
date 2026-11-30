@@ -148,6 +148,7 @@ model GenerationLog {
   reviewedBy        String?
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  feedback    Feedback?
 
   @@index([userId, createdAt])
   @@index([ageAssessment, createdAt])
@@ -247,4 +248,22 @@ model Inquiry {
   @@unique([userId, requestId])
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// 결과 평가 (생성 한 건에 하나, 다시 보내면 덮어쓴다). 생성 기록이 지워지면 같이 지워진다
+model Feedback {
+  id        String        @id @default(cuid())
+  requestId String        @unique
+  userId    String
+  /// good(마음에 들어요) | ok(보통이에요) | bad(아쉬워요)
+  rating    String
+  /// 고른 이유 (정해진 목록의 키)
+  tags      String[]      @default([])
+  /// 사용자가 쓴 평가 문장 (선택)
+  comment   String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  log       GenerationLog @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+
+  @@index([rating, createdAt])
 }

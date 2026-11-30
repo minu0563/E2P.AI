@@ -76,7 +76,7 @@ export async function POST(request: Request) {
   const profile = getProfile(String(form.get("profile") ?? DEFAULT_PROFILE));
   if (!profile) return bad("지원하지 않는 대상 모델입니다.");
   // 시작·끝 이미지는 시작·끝 가이드가 있는 모델만 (지금은 H3)
-  if (frames === "start_end" && profile.output_format === "wan") return bad("이 모델은 아직 한 장 모드만 지원합니다.");
+  if (frames === "start_end" && profile.start_end === false) return bad("이 모델은 아직 한 장 모드만 지원합니다.");
   const profileFields = new Set(profile.fields.map((f) => f.key));
 
   const inputMode = form.get("inputMode") === "fields" ? "fields" : "natural";

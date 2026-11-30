@@ -93,7 +93,7 @@ export default async function MiniMaxH3GuidePage() {
         )}
       </ol>
       <p>
-        <Link href="/generate">{ko ? "MiniMax H3 프롬프트 생성기 열기 →" : "Open the MiniMax H3 prompt generator →"}</Link>
+        <Link href="/generate/h3">{ko ? "MiniMax H3 프롬프트 생성기 열기 →" : "Open the MiniMax H3 prompt generator →"}</Link>
       </p>
 
       {ko ? (
@@ -161,7 +161,7 @@ export default async function MiniMaxH3GuidePage() {
       <AdSlot placement="guide" media="narrow" />
 
       <p className="mt-8">
-        <Link href="/generate">{ko ? "MiniMax H3 프롬프트 직접 만들어 보기 →" : "Make your own MiniMax H3 prompt →"}</Link>
+        <Link href="/generate/h3">{ko ? "MiniMax H3 프롬프트 직접 만들어 보기 →" : "Make your own MiniMax H3 prompt →"}</Link>
       </p>
       <p className="mt-6 text-xs">
         {ko

@@ -110,7 +110,9 @@ function keepSentences(b: WanBlocks, ctx: AssembleContext): string[] {
   const out: string[] = [];
   const keep = new Set(b.keep);
   if (keep.has("only_present_people") && ctx.personCentric) out.push("Only the people already in the frame appear.");
-  if (keep.has("same_background") && !b.scene_change.trim()) out.push("The background stays the same.");
+  // 카메라가 움직이면(패닝 등) 화면 밖 배경이 새로 보이므로 "배경 그대로"는 넣지 않는다 (모순 방지)
+  const cameraMoves = !!b.camera.trim() && !/\b(static|fixed)\b/i.test(b.camera);
+  if (keep.has("same_background") && !b.scene_change.trim() && !cameraMoves) out.push("The background stays the same.");
   if (keep.has("same_outfit") && ctx.personCentric && !b.scene_change.trim()) out.push("The outfit stays the same.");
   return out;
 }

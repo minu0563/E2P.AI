@@ -10,6 +10,8 @@
   "max_output_chars": 1200,
   "max_words": 100,
   "negative_prompt": true,
+  "start_end": false,
+  "fps": 16,
   "duration": {
     "min": 3,
     "max": 8,

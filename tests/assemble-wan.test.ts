@@ -113,6 +113,11 @@ describe("Wan 조립", () => {
     expect(out.prompt).toBe(`Clouds drift slowly. ${WAN_FIXED_CAMERA}`);
   });
 
+  it("카메라가 움직이면 배경 고정 문장은 뺀다 (고정 카메라면 넣는다)", () => {
+    expect(assembleWan(blocks({ camera: "The camera quickly pans to the right." }), ctx(), wan).prompt).not.toContain("The background stays the same.");
+    expect(assembleWan(blocks({ camera: "Static shot, the camera stays fixed." }), ctx(), wan).prompt).toContain("The background stays the same.");
+  });
+
   it("장면 변경을 요청하면 배경 고정 문장은 뺀다", () => {
     const out = assembleWan(blocks({ scene_change: "the street slowly turns into a snowy night" }), ctx(), wan);
     expect(out.prompt).toContain("The street slowly turns into a snowy night.");

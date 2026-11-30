@@ -3,23 +3,19 @@
 import { CAMERA_AMPLITUDES, CAMERA_MOTIONS, CAMERA_SPEEDS, type CameraAmplitude, type CameraMotion, type CameraSpeed } from "@/lib/camera";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { HistoryItem } from "@/lib/history";
+import { splitPrompt, type HistoryItem } from "@/lib/history";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import { fmt, fmtDate } from "@/lib/i18n/format";
-import type { FieldKey, Pace, Profile } from "@/lib/profile";
+import { MODEL_COOKIE, slugFor, type FieldKey, type Pace, type Profile } from "@/lib/profile";
 import { nearestRatio } from "@/lib/aspect";
 import { Select } from "@/components/select";
 import { ImageDrop } from "./image-drop";
 import { ResultPanel, type Progress, type Result } from "./result-panel";
 
 type Props = {
-  profileId: string;
-  fields: Profile["fields"];
-  groups: Profile["groups"];
-  paces: Profile["paces"];
-  duration: Profile["duration"];
-  aspectRatios: string[];
-  placeholder: string;
+  /** 탭으로 고를 수 있는 대상 모델 프로필 */
+  profiles: Profile[];
+  initialProfileId: string;
   placeholderEnabled: boolean;
   /** 시작·끝 이미지 모드 (기능 스위치) */
   startEndEnabled: boolean;
@@ -38,13 +34,8 @@ const inputCls =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none transition focus:border-line";
 
 export function Generator({
-  profileId,
-  fields,
-  groups,
-  paces,
-  duration: durationSpec,
-  aspectRatios,
-  placeholder,
+  profiles,
+  initialProfileId,
   placeholderEnabled,
   startEndEnabled,
   startEndCost,
@@ -55,18 +46,26 @@ export function Generator({
   te,
   outcomes,
 }: Props) {
+  // 대상 모델: 탭으로 바꾸면 화면 안에서 바꾸고 주소(/generate/h3 · /generate/wan)만 바꾼다 → 이미지·입력값 유지
+  const [profileId, setProfileId] = useState(initialProfileId);
+  const profile = profiles.find((p) => p.profile === profileId) ?? profiles[0];
+  const { fields, groups, paces, duration: durationSpec, aspect_ratios: aspectRatios, placeholder } = profile;
+  /** Wan처럼 대사·시선·시작·끝 이미지가 없는 모델은 그 칸을 숨긴다 (값은 남겨 두고 보내지 않는다) */
+  const hasDialogue = fields.some((f) => f.key === "dialogue");
+  const hasGaze = profile.output_format !== "wan";
+  const modelStartEnd = startEndEnabled && profile.start_end !== false;
   const [file, setFile] = useState<File | null>(null);
   // 시작·끝 이미지 모드: 끝 이미지(마지막 프레임). 끝 이미지만 넣는 경우는 없다
   const [frames, setFrames] = useState<"single" | "start_end">("single");
   const [fileEnd, setFileEnd] = useState<File | null>(null);
   const [ratios, setRatios] = useState<{ start: string; end: string }>({ start: "", end: "" });
-  const startEnd = startEndEnabled && frames === "start_end";
+  const startEnd = modelStartEnd && frames === "start_end";
   const [duration, setDuration] = useState(durationSpec.default);
   const [aspectRatio, setAspectRatio] = useState("");
   // 사용자가 비율을 직접 고르기 전까지는 사진 비율에 맞춰 자동으로 고른다
   const [aspectAuto, setAspectAuto] = useState(true);
   // 결과 옆에 보여 줄 H3 설정 (생성할 때의 길이·비율)
-  const [settings, setSettings] = useState<{ duration: number; aspectRatio: string } | null>(null);
+  const [settings, setSettings] = useState<{ duration: number; aspectRatio: string; fps?: number } | null>(null);
   const [pace, setPace] = useState<Pace>("normal");
   const [cameraMotion, setCameraMotion] = useState<CameraMotion>("auto");
   const [cameraAmplitude, setCameraAmplitude] = useState<CameraAmplitude>("normal");
@@ -96,6 +95,41 @@ export function Generator({
   }
   const router = useRouter();
 
+  /** 모델 바꾸기: 입력값은 그대로, 길이·비율은 새 모델 범위로 맞춘다. 마지막 모델은 쿠키로 기억 (/generate가 그쪽으로 보냄) */
+  function switchModel(id: string, opts: { keepResult?: boolean } = {}) {
+    const next = profiles.find((p) => p.profile === id);
+    if (!next || id === profileId) return;
+    const d = next.duration;
+    setDuration((cur) => (cur === durationSpec.default ? d.default : Math.min(Math.max(cur, d.min), d.max)));
+    if (aspectRatio && !next.aspect_ratios.includes(aspectRatio)) {
+      setAspectRatio("");
+      setAspectAuto(true);
+    }
+    if (next.start_end === false) setFrames("single");
+    setProfileId(id);
+    if (!opts.keepResult) {
+      setResult(null);
+      setSettings(null);
+      setAutoFilled({});
+    }
+    const slug = slugFor(id);
+    document.cookie = `${MODEL_COOKIE}=${slug}; path=/; max-age=31536000; samesite=lax`;
+    const lang = window.location.pathname.match(/^\/(ko|en)(?=\/)/)?.[0] ?? "";
+    window.history.replaceState(null, "", `${lang}/generate/${slug}`);
+  }
+
+  // 사진 비율 자동 선택은 모델이 바뀌어도 다시 (21:9는 H3만)
+  useEffect(() => {
+    if (!file || !aspectAuto) return;
+    createImageBitmap(file)
+      .then((b) => {
+        setAspectRatio(nearestRatio(b.width, b.height, aspectRatios));
+        b.close();
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 모델이 바뀔 때만
+  }, [profileId]);
+
   useEffect(() => {
     if (!loading) return;
     const started = Date.now();
@@ -106,33 +140,37 @@ export function Generator({
   /** 기록 하나를 입력칸·결과에 되살린다 */
   function applyHistory(item: HistoryItem) {
     const i = item.input;
+    // 기록의 모델로 탭을 바꾼다 (예전 기록은 H3)
+    const target = profiles.find((p) => p.profile === i?.profile) ?? profiles[0];
+    if (target.profile !== profileId) switchModel(target.profile, { keepResult: true });
     if (i) {
       setMode(i.inputMode);
       setRequest(i.request ?? "");
       setValues({ ...i.fields });
       setPace(i.pace ?? "normal");
-      setDuration(i.duration ?? durationSpec.default);
+      setDuration(i.duration ?? target.duration.default);
       setAspectRatio(i.aspectRatio ?? "");
       setAspectAuto(!i.aspectRatio);
-      setSettings({ duration: i.duration ?? durationSpec.default, aspectRatio: i.aspectRatio ?? "" });
+      setSettings({ duration: i.duration ?? target.duration.default, aspectRatio: i.aspectRatio ?? "", fps: target.fps });
       setUsePlaceholder(!!i.placeholder);
       setCameraMotion(i.camera?.motion ?? "auto");
       setCameraAmplitude(i.camera?.amplitude ?? "normal");
       setCameraSpeed(i.camera?.speed ?? "normal");
       setGaze(i.gaze ?? "auto");
       setDialogueMode(i.dialogueMode ?? "on_screen");
-      if (startEndEnabled) setFrames(i.frames ?? "single");
+      if (startEndEnabled) setFrames(target.start_end !== false ? (i.frames ?? "single") : "single");
     } else {
       setMode("natural");
       setRequest(item.requestText);
     }
     setAutoFilled({});
+    const saved = item.prompt ? splitPrompt(item.prompt) : null;
     setResult(
-      item.prompt
+      saved
         ? {
             ok: true,
             requestId: item.id,
-            prompt: item.prompt,
+            ...saved,
             filled: {},
             notices: [],
             meta: { shot_type: "", viewpoint: "" },
@@ -198,13 +236,13 @@ export function Generator({
     form.set("request", request);
     form.set("duration", String(duration));
     form.set("aspectRatio", aspectRatio);
-    setSettings({ duration, aspectRatio });
+    setSettings({ duration, aspectRatio, fps: profile.fps });
     form.set("pace", pace);
     form.set("cameraMotion", cameraMotion);
     form.set("cameraAmplitude", cameraAmplitude);
     form.set("cameraSpeed", cameraSpeed);
-    form.set("gaze", gaze);
-    form.set("dialogueMode", dialogueMode);
+    if (hasGaze) form.set("gaze", gaze);
+    if (hasDialogue) form.set("dialogueMode", dialogueMode);
     if (usePlaceholder) form.set("placeholder", "on");
     if (mode === "fields") {
       for (const f of fields) form.set(`field.${f.key}`, values[f.key] ?? "");
@@ -246,7 +284,27 @@ export function Generator({
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative">
         {/* 새로 시작 · 기록 */}
-        <div className="mb-5 flex items-center justify-end">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          {profiles.length > 1 ? (
+            <div role="tablist" aria-label={t.model} className="flex rounded-md border border-border bg-surface p-0.5 text-sm">
+              {profiles.map((p) => (
+                <button
+                  key={p.profile}
+                  role="tab"
+                  aria-selected={p.profile === profileId}
+                  disabled={loading}
+                  onClick={() => switchModel(p.profile)}
+                  className={`rounded px-3 py-1.5 transition ${
+                    p.profile === profileId ? "bg-text font-semibold text-bg" : "text-muted hover:text-text"
+                  }`}
+                >
+                  {t.models[p.profile] ?? p.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
           <div className="flex items-center gap-4 text-sm">
             <button onClick={reset} className="text-muted hover:text-text">
               {t.newPrompt}
@@ -282,7 +340,7 @@ export function Generator({
                 {t.image}
                 {startEnd && <Help label={t.helpLabel}>{t.framesHelp}</Help>}
               </Label>
-              {startEndEnabled && (
+              {modelStartEnd && (
                 <div role="radiogroup" aria-label={t.image} className="flex shrink-0 rounded-md border border-border bg-surface p-0.5 text-xs">
                   {(
                     [
@@ -429,7 +487,7 @@ export function Generator({
                         {gf.map((f) => {
                           const isKey = f.key === "key_action";
                           const disabled = isKey && usePlaceholder;
-                          const tf = t.fields[f.key] ?? { label: f.label, hint: f.hint };
+                          const tf = t.fieldsByModel[profileId]?.[f.key] ?? t.fields[f.key] ?? { label: f.label, hint: f.hint };
                           return (
                             <label key={f.key} className={isKey ? "sm:col-span-2" : ""}>
                               <span className="mb-1 block text-xs text-muted">{tf.label}</span>
@@ -535,14 +593,16 @@ export function Generator({
                 onChange={setCameraSpeed}
                 options={CAMERA_SPEEDS.map((sp) => ({ value: sp, label: t.cameraSpeeds[sp] ?? sp }))}
               />
-              <Select
-                className="col-span-2"
-                label={t.gaze}
-                value={gaze}
-                onChange={setGaze}
-                options={(["auto", "camera"] as const).map((g) => ({ value: g, label: t.gazes[g] ?? g }))}
-              />
-              {mode === "fields" && (
+              {hasGaze && (
+                <Select
+                  className="col-span-2"
+                  label={t.gaze}
+                  value={gaze}
+                  onChange={setGaze}
+                  options={(["auto", "camera"] as const).map((g) => ({ value: g, label: t.gazes[g] ?? g }))}
+                />
+              )}
+              {mode === "fields" && hasDialogue && (
                 <Select
                   className="col-span-2"
                   label={t.dialogueMode}

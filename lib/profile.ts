@@ -40,6 +40,10 @@ export type Profile = {
   max_words?: number;
   /** 부정 프롬프트 블록을 같이 내는지 */
   negative_prompt?: boolean;
+  /** 시작·끝 이미지 모드 지원 (없으면 지원) */
+  start_end?: boolean;
+  /** 결과 화면 안내용 기본 fps (Wan I2V-A14B 16fps) */
+  fps?: number;
 };
 
 export const FIELD_KEYS: FieldKey[] = [
@@ -60,6 +64,15 @@ export const PROFILES: Record<string, Profile> = {
 };
 
 export const DEFAULT_PROFILE = h3.profile;
+
+/** 생성기 주소의 모델 이름 (/generate/h3, /generate/wan) → 프로필 */
+export const MODEL_SLUGS = { h3: h3.profile, wan: wan.profile } as const;
+export type ModelSlug = keyof typeof MODEL_SLUGS;
+export const isModelSlug = (v: unknown): v is ModelSlug => typeof v === "string" && v in MODEL_SLUGS;
+export const slugFor = (profileId: string): ModelSlug =>
+  (Object.entries(MODEL_SLUGS).find(([, id]) => id === profileId)?.[0] as ModelSlug | undefined) ?? "h3";
+/** 마지막으로 쓴 모델을 기억하는 쿠키 (/generate가 이 모델로 보낸다) */
+export const MODEL_COOKIE = "gen_model";
 
 export function getProfile(id: string) {
   return PROFILES[id];

@@ -11,6 +11,8 @@ export type Result =
       ok: true;
       requestId: string;
       prompt: string;
+      /** 부정 프롬프트 (Wan 등). 따로 복사한다 */
+      negativePrompt?: string;
       filled: Partial<Record<FieldKey, string>>;
       /** 안내 코드 (neutralized, dialogue_long). 모르는 코드는 표시하지 않는다 */
       notices: string[];
@@ -77,10 +79,11 @@ export function ResultPanel({
   onRegenerate: () => void;
   canRegenerate: boolean;
   /** 생성할 때 고른 길이·비율 (H3에서 같게 맞추도록 안내) */
-  settings?: { duration: number; aspectRatio: string } | null;
+  settings?: { duration: number; aspectRatio: string; fps?: number } | null;
   t: Dictionary["result"];
 }) {
   const [copied, setCopied] = useState(false);
+  const [copiedNeg, setCopiedNeg] = useState(false);
   const [vote, setVote] = useState<"like" | "dislike" | null>(null);
   const [lastId, setLastId] = useState<string | undefined>();
 
@@ -88,6 +91,7 @@ export function ResultPanel({
   if (result?.requestId !== lastId) {
     setLastId(result?.requestId);
     setCopied(false);
+    setCopiedNeg(false);
     setVote(null);
   }
 
@@ -188,9 +192,31 @@ export function ResultPanel({
               )}
             </div>
 
+            {result.negativePrompt && (
+              <div className="mt-1">
+                <p className="mb-1.5 text-xs font-semibold text-muted">{t.negative}</p>
+                <pre className="max-h-40 overflow-auto border-l-2 border-border bg-bg p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted">
+                  {result.negativePrompt}
+                </pre>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(result.negativePrompt!);
+                      setCopiedNeg(true);
+                    }}
+                    className="btn btn-ghost"
+                  >
+                    {copiedNeg ? t.copied : t.copyNegative}
+                  </button>
+                  <span className="text-[11px] leading-snug text-faint">{t.negativeHelp}</span>
+                </div>
+              </div>
+            )}
+
             {settings && (
               <p className="text-xs text-muted">
                 {t.settings}: {fmt(t.seconds, { n: settings.duration })}
+                {settings.fps && ` · ${fmt(t.frames, { n: settings.duration * settings.fps + 1, fps: settings.fps })}`}
                 {settings.aspectRatio && ` · ${settings.aspectRatio}`}
               </p>
             )}

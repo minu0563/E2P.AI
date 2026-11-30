@@ -95,6 +95,9 @@ export default async function MiniMaxH3GuidePage() {
       <p>
         <Link href="/generate/h3">{ko ? "MiniMax H3 프롬프트 생성기 열기 →" : "Open the MiniMax H3 prompt generator →"}</Link>
       </p>
+      <p>
+        <Link href="/convert">{ko ? "Wan 2.2용으로 만든 프롬프트가 이미 있으면 변환기에서 MiniMax H3 형식으로 바꿀 수 있습니다 →" : "Already have a Wan 2.2 prompt? Convert it to the MiniMax H3 format in the converter →"}</Link>
+      </p>
 
       {ko ? (
         <>

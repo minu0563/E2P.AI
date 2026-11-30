@@ -95,6 +95,9 @@ export default async function Wan22GuidePage() {
       <p>
         <Link href="/generate/wan">{ko ? "Wan 2.2 프롬프트 생성기 열기 →" : "Open the Wan 2.2 prompt generator →"}</Link>
       </p>
+      <p>
+        <Link href="/convert">{ko ? "MiniMax H3용으로 만든 프롬프트가 이미 있으면 변환기에서 Wan 2.2 형식으로 바꿀 수 있습니다 →" : "Already have a MiniMax H3 prompt? Convert it to the Wan 2.2 format in the converter →"}</Link>
+      </p>
 
       {ko ? (
         <>

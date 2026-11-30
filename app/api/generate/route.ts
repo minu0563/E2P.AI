@@ -75,6 +75,9 @@ export async function POST(request: Request) {
 
   const profile = getProfile(String(form.get("profile") ?? DEFAULT_PROFILE));
   if (!profile) return bad("지원하지 않는 대상 모델입니다.");
+  // 시작·끝 이미지는 시작·끝 가이드가 있는 모델만 (지금은 H3)
+  if (frames === "start_end" && profile.output_format === "wan") return bad("이 모델은 아직 한 장 모드만 지원합니다.");
+  const profileFields = new Set(profile.fields.map((f) => f.key));
 
   const inputMode = form.get("inputMode") === "fields" ? "fields" : "natural";
   const request_ = String(form.get("request") ?? "").trim();
@@ -84,7 +87,9 @@ export async function POST(request: Request) {
 
   const fields = {} as Fields;
   for (const k of FIELD_KEYS) {
-    const v = inputMode === "fields" ? String(form.get(`field.${k}`) ?? "").trim() : "";
+    // Wan: 프로필에 없는 칸(대사·사운드 등)은 받지 않는다 (H3는 지금 동작 그대로)
+    const allowed = profile.output_format !== "wan" || profileFields.has(k);
+    const v = inputMode === "fields" && allowed ? String(form.get(`field.${k}`) ?? "").trim() : "";
     if (v.length > limits.max_field_chars) {
       return bad(`각 항목은 ${limits.max_field_chars}자 이하로 입력해 주세요.`);
     }
@@ -147,6 +152,7 @@ export async function POST(request: Request) {
 
   // 다시 불러와 고칠 수 있도록 당시 입력값을 저장 (이미지는 저장하지 않음)
   const savedInput: HistoryInput = {
+    profile: profile.profile,
     inputMode,
     request: request_,
     fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v)),

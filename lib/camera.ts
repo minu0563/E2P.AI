@@ -82,3 +82,35 @@ export function parseCameraPreset(motion: unknown, amplitude: unknown, speed: un
     speed: pick(CAMERA_SPEEDS, speed, "normal"),
   };
 }
+
+/** Wan 2.2용 카메라 문장 (공식 가이드의 짧은 문장형, 속도는 slowly/quickly). 폭은 small이면 slightly */
+const WAN_BASE: Record<Exclude<CameraMotion, "auto">, string> = {
+  static: "Static shot, the camera stays fixed",
+  push_in: "The camera {s}pushes in",
+  pull_out: "The camera {s}pulls back",
+  zoom_in: "The camera {s}zooms in",
+  zoom_out: "The camera {s}zooms out",
+  pan_left: "The camera {s}pans to the left",
+  pan_right: "The camera {s}pans to the right",
+  truck_left: "The camera {s}moves to the left",
+  truck_right: "The camera {s}moves to the right",
+  tilt_up: "The camera {s}tilts up",
+  tilt_down: "The camera {s}tilts down",
+  pedestal_up: "The camera {s}rises upward",
+  pedestal_down: "The camera {s}lowers downward",
+  tracking: "The camera {s}follows the main subject",
+  arc: "The camera {s}arcs around the main subject",
+  shake_slight: "Handheld camera with slight shake",
+  shake_strong: "Handheld camera with strong shake",
+  pov: "First-person POV shot",
+  roll_cw: "The camera {s}rolls clockwise",
+  roll_ccw: "The camera {s}rolls counterclockwise",
+};
+
+export function wanCameraSentence(p: CameraPreset): string | null {
+  if (p.motion === "auto") return null;
+  const speed = p.speed === "slow" ? "slowly " : p.speed === "fast" ? "quickly " : "";
+  let s = WAN_BASE[p.motion].replace("{s}", speed);
+  if (!NO_MODIFIERS.has(p.motion) && p.amplitude !== "normal") s += p.amplitude === "small" ? " slightly" : " widely";
+  return `${s}.`;
+}

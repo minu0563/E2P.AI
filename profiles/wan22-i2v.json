@@ -1,0 +1,95 @@
+{
+  "profile": "wan22-i2v",
+  "mode": "i2v",
+  "label": "Wan 2.2 · 이미지 → 영상",
+  "guide": "wan22-i2v",
+  "safety_module": "i2v",
+  "placeholder": "{ 유저가 직접 입력할 내용 }",
+  "output_language": "en",
+  "output_format": "wan",
+  "max_output_chars": 1200,
+  "max_words": 100,
+  "negative_prompt": true,
+  "duration": {
+    "min": 3,
+    "max": 8,
+    "default": 5
+  },
+  "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+  ],
+  "groups": [
+    {
+      "key": "action",
+      "label": "동작",
+      "open": true
+    },
+    {
+      "key": "look",
+      "label": "인물·장면",
+      "open": true
+    },
+    {
+      "key": "direction",
+      "label": "연출 (선택)",
+      "open": false
+    }
+  ],
+  "fields": [
+    {
+      "key": "key_action",
+      "group": "action",
+      "label": "핵심 동작",
+      "hint": "예: 뒤돌아 손을 흔든다",
+      "tier": "basic"
+    },
+    {
+      "key": "appearance",
+      "group": "look",
+      "label": "복장",
+      "hint": "비우면 사진 그대로",
+      "tier": "basic"
+    },
+    {
+      "key": "scene",
+      "group": "look",
+      "label": "장면·배경",
+      "hint": "비우면 사진 그대로",
+      "tier": "basic"
+    },
+    {
+      "key": "lighting",
+      "group": "direction",
+      "label": "조명·색감",
+      "hint": "비우면 사진 그대로",
+      "tier": "advanced"
+    },
+    {
+      "key": "mood",
+      "group": "direction",
+      "label": "스타일",
+      "hint": "비우면 사진 그대로",
+      "tier": "advanced"
+    }
+  ],
+  "paces": [
+    {
+      "key": "slow",
+      "label": "천천히"
+    },
+    {
+      "key": "normal",
+      "label": "보통"
+    },
+    {
+      "key": "fast",
+      "label": "빠름"
+    }
+  ],
+  "gaze": "auto",
+  "_comment": "Wan 2.2 공개 가중치(I2V-A14B·TI2V-5B). 출력은 영어 한 단락(100단어 이하) + 영어 부정 프롬프트. 이미지에 보이는 외형·배경은 다시 쓰지 않는다(공식 확장기 규칙). 소리·대사 없음. 한 장 모드만."
+}

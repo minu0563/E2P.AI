@@ -30,7 +30,11 @@ export type QualityWarning =
   /** 요청하지 않은 배경 음악, 4문장 이상, 분위기 단어 */
   | "MUSIC_RULE"
   /** 대사가 들어갈 구간에 비해 너무 김 (사용자 안내) */
-  | "DIALOGUE_TOO_LONG";
+  | "DIALOGUE_TOO_LONG"
+  /** (Wan) 영상 길이에 비해 동작 문장이 많음 */
+  | "TOO_MANY_ACTIONS"
+  /** (Wan) 이미지 분석 서술을 그대로 다시 씀 (공식 규칙: 정적 묘사 생략) */
+  | "STATIC_REDESCRIBE";
 
 const NONE = /^(none|n\/?a|no( background)? music|없음|-)?\.?$/i;
 const sentences = (s: string) => s.split(/[.!?]+/).filter((x) => x.trim()).length;

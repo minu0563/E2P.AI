@@ -3,6 +3,8 @@ import type { CameraPreset } from "@/lib/camera";
 
 /** 생성 당시 입력값 (GenerationLog.input). 클라이언트에서도 쓰는 타입 */
 export type HistoryInput = {
+  /** 대상 모델 프로필 (예전 기록에는 없음 → H3) */
+  profile?: string;
   inputMode: "natural" | "fields";
   request: string;
   fields: Partial<Record<FieldKey, string>>;
@@ -26,3 +28,15 @@ export type HistoryItem = {
   prompt: string | null;
   input: HistoryInput | null;
 };
+
+/** 기록에는 본문과 부정 프롬프트를 한 칸에 저장한다 (DB 변경 없이). 불러올 때 나눈다 */
+export const NEGATIVE_MARK = "\n\nNegative prompt: ";
+
+export function joinPrompt(prompt: string, negative?: string) {
+  return negative ? `${prompt}${NEGATIVE_MARK}${negative}` : prompt;
+}
+
+export function splitPrompt(saved: string): { prompt: string; negativePrompt?: string } {
+  const i = saved.indexOf(NEGATIVE_MARK);
+  return i < 0 ? { prompt: saved } : { prompt: saved.slice(0, i), negativePrompt: saved.slice(i + NEGATIVE_MARK.length) };
+}

@@ -6,7 +6,7 @@ import { decideTier, expiresAt, type ImageTier } from "@/lib/image-retention";
 import { deleteImage, endImageId, putImage, runAfterResponse } from "@/platform/image-store";
 import { CREDIT_CONFIG, confirmCredits, getBalance, releaseCredits, settleBlocked } from "@/lib/credits";
 import { db } from "@/lib/db";
-import type { HistoryInput } from "@/lib/history";
+import { joinPrompt, type HistoryInput } from "@/lib/history";
 import { releaseSlot } from "@/lib/limits";
 import { runPipeline, type Judgment, type PipelineInput, type PipelineResult } from "@/lib/pipeline";
 import type { Profile } from "@/lib/profile";
@@ -178,7 +178,7 @@ export async function runGeneration(
     let abuseNotice: AbuseNotice | null = null;
     if (result.ok) {
       await confirmCredits(j.userId, j.requestId);
-      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, result.prompt);
+      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt));
       // 노골적 요청을 중화해 생성한 경우도 연속 차단 집계에 넣는다 (반복 시도 → 경고·일시 제한)
       if (result.abuseCode && !j.noRecord) {
         abuseNotice = await recordBlock(j.userId, result.abuseCode).catch((e) => {

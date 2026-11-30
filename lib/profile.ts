@@ -1,4 +1,5 @@
 import h3 from "@/profiles/minimax-h3-i2v.json";
+import wan from "@/profiles/wan22-i2v.json";
 
 export type FieldKey =
   | "key_action"
@@ -35,6 +36,10 @@ export type Profile = {
   scene_render?: "anchor" | "full";
   /** 출력 형식 (lib/pipeline/formats). 없으면 h3 */
   output_format?: "h3" | "wan";
+  /** 본문 단어 수 상한 (플레이스홀더 제외). Wan 공식 확장기 기준 100 */
+  max_words?: number;
+  /** 부정 프롬프트 블록을 같이 내는지 */
+  negative_prompt?: boolean;
 };
 
 export const FIELD_KEYS: FieldKey[] = [
@@ -48,9 +53,10 @@ export const FIELD_KEYS: FieldKey[] = [
   "audio",
 ];
 
-/** 지금은 H3 하나. 확장 시 프로필 파일만 추가한다. */
+/** 대상 모델 프로필. 확장 시 프로필 파일만 추가한다. */
 export const PROFILES: Record<string, Profile> = {
   [h3.profile]: h3 as Profile,
+  [wan.profile]: wan as Profile,
 };
 
 export const DEFAULT_PROFILE = h3.profile;

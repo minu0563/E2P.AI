@@ -30,7 +30,6 @@ export default async function ConvertPage() {
       <div className="mb-8">
         <p className="label">{t.convert.eyebrow}</p>
         <h1 className="mt-2 text-4xl font-bold tracking-[-0.035em]">{t.convert.title}</h1>
-        <p className="mt-2 text-sm text-muted">{t.convert.lead}</p>
       </div>
       <Converter
         locale={await getLocale()}
@@ -39,6 +38,7 @@ export default async function ConvertPage() {
         profileIds={Object.keys(PROFILES)}
         t={t.convert}
         tr={t.result}
+        tg={t.generator}
         te={t.errors}
         models={t.generator.models}
         dialogueModes={t.generator.dialogueModes}

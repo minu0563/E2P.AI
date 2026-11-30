@@ -795,7 +795,7 @@ function HistoryPanel({
 }
 
 /** ? 버튼을 누르면 설명이 열린다. 바깥을 누르거나 Esc로 닫힘 */
-function Help({
+export function Help({
   children,
   label,
   align = "left",
@@ -848,7 +848,7 @@ function Help({
   );
 }
 
-function Label({ children, note }: { children: React.ReactNode; note?: string }) {
+export function Label({ children, note }: { children: React.ReactNode; note?: string }) {
   return (
     <h2 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
       {children}
@@ -858,7 +858,7 @@ function Label({ children, note }: { children: React.ReactNode; note?: string })
 }
 
 /** 섹션: 연한 배경으로 구분 (입력칸은 bg-surface라 배경 위에서 또렷하게 보인다) */
-const stepCls = "rounded-lg bg-surface-2 p-4 sm:p-5";
+export const stepCls = "rounded-lg bg-surface-2 p-4 sm:p-5";
 
 /** NDJSON 스트림을 읽어 단계는 표시하고 마지막 결과를 돌려준다 */
 async function readStream(

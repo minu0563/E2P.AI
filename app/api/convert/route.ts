@@ -37,10 +37,8 @@ async function gate(request: Request) {
  * 변환은 하지 않는다(새로고침해도 크레딧이 나가지 않는다).
  */
 export async function GET(request: Request) {
-  const g = await gate(request);
-  if ("error" in g) return g.error;
   const q = new URL(request.url).searchParams;
-  // 외부 붙여넣기: 원본 모델 기준 대상·추가 입력 칸 (내용을 읽기 전이라 모델 기준, 항상 유료)
+  // 외부 붙여넣기: 원본 모델 기준 대상·추가 입력 칸 (내용을 읽기 전이라 모델 기준, 항상 유료). 개인 정보가 없어 로그인 없이도 보여 준다
   const model = q.get("model");
   if (model) {
     const sp = getProfile(model);
@@ -48,8 +46,10 @@ export async function GET(request: Request) {
     const targets = Object.values(PROFILES)
       .filter((p) => canConvert(sp, p))
       .map((p) => ({ profile: p.profile, excluded: [], emptied: [], extraInputs: modelExtraInputs(sp, p), duration: p.duration.default, durationChanged: false }));
-    return Response.json({ ok: true, targets, free: false, cost: g.test ? 0 : CONVERT_COST() }, { headers: noStore });
+    return Response.json({ ok: true, targets, free: false, cost: CONVERT_COST() }, { headers: noStore });
   }
+  const g = await gate(request);
+  if ("error" in g) return g.error;
   const id = q.get("source") ?? "";
   if (!z.string().uuid().safeParse(id).success) return bad("요청 ID가 올바르지 않습니다.");
   const src = await loadSourceIR(g.user.id, id);

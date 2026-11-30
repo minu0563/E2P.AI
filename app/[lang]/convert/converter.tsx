@@ -6,7 +6,7 @@ import { Select } from "@/components/select";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import { fmt, fmtDate } from "@/lib/i18n/format";
 import { splitPrompt, type HistoryItem } from "@/lib/history";
-import { PolicyAck } from "../generate/generator";
+import { Help, Label, PolicyAck, stepCls } from "../generate/generator";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none transition focus:border-line";
@@ -61,6 +61,39 @@ type ConvertHistoryItem = {
 
 const ID = /^[\w-]{1,64}$/;
 
+/** 생성기 모델 탭과 같은 모양의 선택 버튼 묶음 */
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; disabled?: boolean; note?: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex w-fit shrink-0 rounded-md border border-border bg-surface p-0.5 text-sm">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={o.value === value}
+          disabled={o.disabled}
+          onClick={() => onChange(o.value)}
+          className={`rounded px-3 py-1.5 whitespace-nowrap transition ${
+            o.value === value ? "bg-text font-semibold text-bg" : o.disabled ? "cursor-default text-faint" : "text-muted hover:text-text"
+          }`}
+        >
+          {o.label}
+          {o.note && <span className="ml-1.5 font-mono text-[10px] opacity-70">{o.note}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Converter({
   locale,
   maxFieldChars,
@@ -69,6 +102,7 @@ export function Converter({
   t,
   tr,
   te,
+  tg,
   models,
   dialogueModes,
   ack,
@@ -81,6 +115,7 @@ export function Converter({
   t: Dictionary["convert"];
   tr: Dictionary["result"];
   te: Record<string, string>;
+  tg: Dictionary["generator"];
   models: Record<string, string>;
   dialogueModes: Record<string, string>;
   ack: Dictionary["generator"]["ack"];
@@ -88,7 +123,8 @@ export function Converter({
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [fromGenerator, setFromGenerator] = useState(false);
   const [info, setInfo] = useState<SourceInfo | null>(null);
-  const [infoError, setInfoError] = useState<"login" | "missing" | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [sourcePrompt, setSourcePrompt] = useState<{ prompt: string; negativePrompt?: string } | null>(null);
   const [target, setTarget] = useState<string>("");
   const [extras, setExtras] = useState<Partial<Record<ExtraKey, string>>>({});
@@ -100,7 +136,7 @@ export function Converter({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ackOpen, setAckOpen] = useState(false);
   const [copied, setCopied] = useState<"prompt" | "negative" | null>(null);
-  // 원본 고르기: 생성 기록에서 | 직접 붙여넣기
+  // 원본: 생성 기록에서 | 직접 붙여넣기
   const [pickMode, setPickMode] = useState<"history" | "paste">("history");
   const [pasteModel, setPasteModel] = useState(profileIds[0] ?? "");
   const [pasteText, setPasteText] = useState("");
@@ -120,21 +156,39 @@ export function Converter({
   /** 원본 정보만 불러온다 (변환은 버튼을 눌러야 실행 — 새로고침으로 다시 실행되지 않는다) */
   const loadSource = useCallback(async (id: string) => {
     setInfo(null);
-    setInfoError(null);
+    setMissing(false);
     setSourcePrompt(null);
     setExtras({});
     try {
       const r = await fetch(`/api/convert?source=${encodeURIComponent(id)}`);
-      if (r.status === 401) return setInfoError("login");
-      if (!r.ok) return setInfoError("missing");
+      if (r.status === 401) {
+        setLoggedOut(true);
+        setSourceId(null);
+        return;
+      }
+      if (!r.ok) return setMissing(true);
       const d = (await r.json()) as SourceInfo & { ok: boolean };
       setInfo(d);
       setTarget((cur) => (d.targets.some((x) => x.profile === cur) ? cur : (d.targets[0]?.profile ?? "")));
       const h = await fetch(`/api/history?id=${encodeURIComponent(id)}`).then((x) => x.json());
       if (h.ok && h.items?.[0]?.prompt) setSourcePrompt(splitPrompt(h.items[0].prompt));
     } catch {
-      setInfoError("missing");
+      setMissing(true);
     }
+  }, []);
+
+  const loadPicker = useCallback(() => {
+    setPicker(null);
+    fetch("/api/history")
+      .then(async (r) => {
+        if (r.status === 401) {
+          setLoggedOut(true);
+          return setPicker([]);
+        }
+        const d = (await r.json()) as { items: HistoryItem[] };
+        setPicker(d.items ?? []);
+      })
+      .catch(() => setPicker([]));
   }, []);
 
   const openSaved = useCallback(async (id: string) => {
@@ -146,7 +200,6 @@ export function Converter({
       if (!it) return;
       setFailure(null);
       setResult({ ...it, saved: true });
-      return it;
     } catch {
       /* 내역을 못 불러오면 그냥 빈 결과 */
     }
@@ -161,26 +214,16 @@ export function Converter({
       setSourceId(src);
       setFromGenerator(true);
       void loadSource(src);
-    }
+    } else loadPicker();
     if (view && ID.test(view)) void openSaved(view);
-    if (!src) {
-      fetch("/api/history")
-        .then(async (r) => {
-          if (r.status === 401) return setInfoError("login");
-          const d = (await r.json()) as { items: HistoryItem[] };
-          setPicker(d.items ?? []);
-        })
-        .catch(() => setPicker([]));
-    }
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [loadSource, openSaved]);
+  }, [loadSource, loadPicker, openSaved]);
 
   useEffect(() => {
     if (pickMode !== "paste" || !pasteModel) return;
     let live = true;
     fetch(`/api/convert?model=${encodeURIComponent(pasteModel)}`)
       .then(async (r) => {
-        if (r.status === 401) return setInfoError("login");
         const d = await r.json();
         if (!live || !d.ok) return;
         setPasteInfo({ targets: d.targets, cost: d.cost });
@@ -201,15 +244,29 @@ export function Converter({
     void loadSource(id);
   }
 
+  function reset() {
+    setSourceId(null);
+    setFromGenerator(false);
+    setInfo(null);
+    setMissing(false);
+    setResult(null);
+    setFailure(null);
+    setExtras({});
+    setPasteText("");
+    setUrl(null, null);
+    loadPicker();
+  }
+
   const paste = !sourceId && pickMode === "paste";
+  const sourceModel = paste ? pasteModel : (info?.source.profile ?? null);
   const targets = paste ? (pasteInfo?.targets ?? []) : (info?.targets ?? []);
   const targetInfo = targets.find((x) => x.profile === target) ?? null;
   const cost = paste ? (pasteInfo?.cost ?? 1) : (info?.cost ?? 1);
   const free = !paste && !!info?.free;
+  const ready = !!targetInfo && (paste ? !!pasteText.trim() : !!info);
 
   async function submit() {
-    if ((!sourceId && !paste) || !targetInfo || loading) return;
-    if (paste && !pasteText.trim()) return;
+    if (!ready || loading) return;
     setLoading(true);
     setFailure(null);
     setCopied(null);
@@ -217,7 +274,7 @@ export function Converter({
       const body = {
         source: paste ? { kind: "external", profile: pasteModel, text: pasteText } : { kind: "internal", requestId: sourceId },
         target,
-        extras: Object.fromEntries(targetInfo.extraInputs.map((k) => [k, extras[k] ?? ""]).filter(([, v]) => v.trim())),
+        extras: Object.fromEntries(targetInfo!.extraInputs.map((k) => [k, extras[k] ?? ""]).filter(([, v]) => v.trim())),
         ...(extras.dialogue?.trim() && { dialogueMode }),
       };
       const res = await fetch("/api/convert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -261,108 +318,34 @@ export function Converter({
     setCopied(kind);
   }
 
-  /** 대상 모델·추가 입력·변환 버튼 (내부·붙여넣기 공통). 컴포넌트가 아니라 함수로 불러 입력 칸이 다시 만들어지지 않는다 */
-  const targetForm = () => (
-    <>
-        {targets.length === 0 ? (
-          <p className="text-sm text-muted">{t.targetNone}</p>
-        ) : (
-          <>
-            <Select
-              label={t.target}
-              value={target}
-              onChange={(v) => setTarget(v)}
-              options={targets.map((x) => ({ value: x.profile, label: name(x.profile) }))}
-            />
-
-            {targetInfo && (
-              <div className="space-y-1.5 text-xs text-muted">
-                {targetInfo.excluded.length > 0 && <p>{fmt(t.willExclude, { model: name(target), list: list(targetInfo.excluded) })}</p>}
-                {targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim()).length > 0 && (
-                  <p>{fmt(t.willEmpty, { list: list(targetInfo.emptied.filter((f) => !extras[f as ExtraKey]?.trim())) })}</p>
-                )}
-                {targetInfo.durationChanged && <p>{fmt(t.durationChanged, { model: name(target), n: targetInfo.duration })}</p>}
-              </div>
-            )}
-
-            {targetInfo && targetInfo.extraInputs.length > 0 && (
-              <div className="rounded-md bg-bg/70 p-3">
-                <p className="text-sm font-semibold">{t.extras}</p>
-                <p className="mt-0.5 mb-3 text-xs text-muted">{fmt(t.extrasHelp, { model: name(target) })}</p>
-                <div className="grid gap-3">
-                  {targetInfo.extraInputs.map((k) => (
-                    <label key={k}>
-                      <span className="mb-1 block text-xs text-muted">{t.extraFields[k]?.label ?? k}</span>
-                      <input
-                        value={extras[k] ?? ""}
-                        maxLength={maxFieldChars}
-                        onChange={(e) => setExtras((x) => ({ ...x, [k]: e.target.value }))}
-                        placeholder={t.extraFields[k]?.hint}
-                        className={inputCls}
-                      />
-                    </label>
-                  ))}
-                  {targetInfo.extraInputs.includes("dialogue") && (
-                    <Select
-                      label={t.dialogueMode}
-                      value={dialogueMode}
-                      disabled={!extras.dialogue?.trim()}
-                      onChange={setDialogueMode}
-                      options={(["on_screen", "voiceover"] as const).map((d) => ({ value: d, label: dialogueModes[d] ?? d }))}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <button onClick={submit} disabled={loading || !targetInfo || (paste && !pasteText.trim())} className="btn btn-primary w-full py-3 disabled:opacity-50">
-                {loading ? t.converting : free || cost === 0 ? t.submitFree : fmt(t.submit, { cost })}
-              </button>
-              {free && <p className="mt-2 text-xs text-faint">{t.freeHelp}</p>}
-              {paste && cost > 0 && <p className="mt-2 text-xs text-faint">{fmt(t.pasteCost, { cost })}</p>}
-            </div>
-          </>
-        )}
-    </>
-  );
-
-  if (infoError === "login") {
-    return (
-      <div className="rounded-md bg-surface p-6 text-sm">
-        <p>{t.loginNeeded}</p>
-        <Link href="/login?next=/convert" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
-          {tr.loginCta}
-        </Link>
-      </div>
-    );
-  }
+  const emptiedNow = targetInfo?.emptied.filter((f) => !extras[f as ExtraKey]?.trim()) ?? [];
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative">
-        <div className="mb-5 flex items-center justify-between gap-3 text-sm">
-          <p className="font-semibold">{t.source}</p>
-          <div className="flex items-center gap-4">
-            {sourceId && (
-              <button
-                onClick={() => {
-                  setSourceId(null);
-                  setInfo(null);
-                  setResult(null);
-                  setFailure(null);
-                  setUrl(null, null);
-                  setPicker(null);
-                  fetch("/api/history")
-                    .then((r) => r.json())
-                    .then((d) => setPicker(d.items ?? []))
-                    .catch(() => setPicker([]));
-                }}
-                className="text-muted hover:text-text"
-              >
-                {t.newConvert}
-              </button>
-            )}
+        {/* 원본 고르는 방법 · 새로 변환 · 변환 내역 (생성기 맨 윗줄과 같은 자리) */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          {!sourceId ? (
+            <Segmented
+              label={t.source}
+              value={pickMode}
+              onChange={(m) => {
+                setPickMode(m);
+                setResult(null);
+                setFailure(null);
+              }}
+              options={[
+                { value: "history", label: t.sourceHistory },
+                { value: "paste", label: t.sourcePaste },
+              ]}
+            />
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-4 text-sm whitespace-nowrap">
+            <button onClick={reset} className="text-muted hover:text-text">
+              {t.newConvert}
+            </button>
             <button
               onClick={() => setHistoryOpen((o) => !o)}
               aria-expanded={historyOpen}
@@ -378,6 +361,7 @@ export function Converter({
             t={t}
             locale={locale}
             name={name}
+            loggedOut={loggedOut}
             onPick={(id, src) => {
               setHistoryOpen(false);
               void openSaved(id);
@@ -392,168 +376,238 @@ export function Converter({
           />
         )}
 
-        {!sourceId && (
-          <div role="tablist" aria-label={t.source} className="mb-4 flex w-fit rounded-md border border-border bg-surface p-0.5 text-sm">
-            {(["history", "paste"] as const).map((m) => (
-              <button
-                key={m}
-                role="tab"
-                aria-selected={pickMode === m}
-                onClick={() => {
-                  setPickMode(m);
-                  setResult(null);
-                  setFailure(null);
-                }}
-                className={`rounded px-3 py-1.5 transition ${pickMode === m ? "bg-text font-semibold text-bg" : "text-muted hover:text-text"}`}
-              >
-                {m === "history" ? t.sourceHistory : t.sourcePaste}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-col gap-3">
+          {/* 1. 원본 */}
+          <div className={stepCls}>
+            <Label note={!paste && sourceModel ? name(sourceModel) : undefined}>
+              {t.stepSource}
+              {paste && <Help label={tg.helpLabel}>{t.pasteHelp}</Help>}
+            </Label>
 
-        {paste && (
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <Select
-                label={t.pasteModel}
-                value={pasteModel}
-                onChange={(v) => setPasteModel(v)}
-                options={profileIds.map((p) => ({ value: p, label: name(p) }))}
-              />
+            {sourceId && missing && <p className="border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">{t.sourceMissing}</p>}
+
+            {sourceId && !missing && !info && <p className="py-6 text-sm text-faint">…</p>}
+
+            {sourceId && info && (
               <div>
-                <textarea
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                  maxLength={maxConvertChars}
-                  rows={9}
-                  placeholder={t.pastePlaceholder}
-                  className={`${inputCls} resize-y font-mono text-[12.5px]`}
-                />
-                <div className="mt-1 flex justify-between gap-3 text-[11px] text-faint">
-                  <span>{t.pasteHelp}</span>
-                  <span className="shrink-0 font-mono tabular-nums">
-                    {pasteText.length}/{maxConvertChars}
+                <div className="flex items-center justify-between gap-3 text-xs text-muted">
+                  <span>
+                    <span className="mr-2 rounded bg-text px-1.5 py-0.5 font-semibold text-bg">{fromGenerator ? t.sourceThis : t.sourceHistory}</span>
+                    {fmtDate(info.source.createdAt, locale)}
                   </span>
+                  <button onClick={reset} className="underline decoration-border underline-offset-2 hover:text-text">
+                    {t.change}
+                  </button>
+                </div>
+                <pre className="mt-3 max-h-48 overflow-auto border-l-2 border-border bg-bg p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted">
+                  {sourcePrompt?.prompt ?? "…"}
+                </pre>
+              </div>
+            )}
+
+            {!sourceId && pickMode === "history" && (
+              <>
+                {picker === null ? (
+                  <p className="py-6 text-sm text-faint">…</p>
+                ) : loggedOut ? (
+                  <div className="py-4 text-sm text-muted">
+                    <p>{t.historyLogin}</p>
+                    <Link href="/login?next=/convert" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
+                      {tr.loginCta}
+                    </Link>
+                  </div>
+                ) : picker.length === 0 ? (
+                  <div className="py-4 text-sm text-muted">
+                    <p>{t.sourceEmpty}</p>
+                    <Link href="/generate" className="btn btn-ghost mt-3 px-3 py-1.5 text-xs">
+                      {t.toGenerator}
+                    </Link>
+                  </div>
+                ) : (
+                  <ul className="-mx-1 max-h-72 divide-y divide-border overflow-auto">
+                    {picker.map((it) => (
+                      <li key={it.id}>
+                        <button onClick={() => pick(it.id)} className="flex w-full items-center justify-between gap-3 rounded px-1 py-2.5 text-left text-sm hover:bg-bg/60">
+                          <span className="min-w-0">
+                            <span className="block truncate">{it.requestText || "—"}</span>
+                            <span className="font-mono text-[11px] text-faint">
+                              {name(it.input?.profile ?? "minimax-h3-i2v")} · {fmtDate(it.createdAt, locale)}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-xs text-faint">→</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {paste && (
+              <div className="space-y-3">
+                <Segmented
+                  label={t.pasteModel}
+                  value={pasteModel}
+                  onChange={(v) => {
+                    setPasteModel(v);
+                    setPasteInfo(null);
+                    setExtras({});
+                  }}
+                  options={profileIds.map((p) => ({ value: p, label: name(p) }))}
+                />
+                <div>
+                  <textarea
+                    value={pasteText}
+                    onChange={(e) => setPasteText(e.target.value)}
+                    maxLength={maxConvertChars}
+                    rows={8}
+                    placeholder={fmt(t.pastePlaceholder, { model: name(pasteModel) })}
+                    className={`${inputCls} resize-y py-2.5 font-mono text-[12.5px]`}
+                  />
+                  <p className="mt-1.5 text-right font-mono text-[11px] text-faint tabular-nums">
+                    {pasteText.length}/{maxConvertChars}
+                  </p>
                 </div>
               </div>
-            </div>
-            {targetForm()}
-          </div>
-        )}
-
-        {!sourceId && pickMode === "history" && (
-          <div className="rounded-md bg-surface p-4">
-            <p className="mb-3 text-sm text-muted">{t.sourcePick}</p>
-            {picker === null ? (
-              <p className="text-sm text-faint">…</p>
-            ) : picker.length === 0 ? (
-              <div className="text-sm text-muted">
-                <p>{t.sourceEmpty}</p>
-                <Link href="/generate" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
-                  {t.toGenerator}
-                </Link>
-              </div>
-            ) : (
-              <ul className="divide-y divide-border">
-                {picker.map((it) => (
-                  <li key={it.id}>
-                    <button onClick={() => pick(it.id)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm hover:text-accent">
-                      <span className="min-w-0">
-                        <span className="block truncate">{it.requestText || "—"}</span>
-                        <span className="font-mono text-[11px] text-faint">
-                          {name(it.input?.profile ?? "minimax-h3-i2v")} · {fmtDate(it.createdAt, locale)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs font-medium text-accent">{t.convertCta} →</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
             )}
           </div>
-        )}
 
-        {sourceId && infoError === "missing" && (
-          <p className="border-l-2 border-danger bg-danger-soft p-4 text-sm text-danger">{t.sourceMissing}</p>
-        )}
-
-        {sourceId && info && (
-          <div className="space-y-6">
-            <div className="rounded-md bg-surface p-4 text-sm">
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-text px-2 py-0.5 text-xs font-semibold text-bg">{fromGenerator ? t.sourceThis : t.sourceHistory}</span>
-                <span className="text-muted">
-                  {t.sourceModel}: <b className="text-text">{name(info.source.profile)}</b> · {fmtDate(info.source.createdAt, locale)}
-                </span>
-              </p>
-              {sourcePrompt && (
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-muted">{t.original}</summary>
-                  <pre className="mt-2 max-h-56 overflow-auto border-l-2 border-border bg-bg p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted">
-                    {sourcePrompt.prompt}
-                  </pre>
-                </details>
+          {/* 2. 바꿀 모델 */}
+          {(paste || info) && (
+            <div className={stepCls}>
+              <Label>{t.stepTarget}</Label>
+              {paste && !pasteInfo ? (
+                <p className="text-sm text-faint">…</p>
+              ) : targets.length === 0 ? (
+                <p className="text-sm text-muted">{t.targetNone}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-md border border-border px-3 py-1.5 text-sm text-muted">{name(sourceModel)}</span>
+                    <span aria-hidden className="text-faint">
+                      →
+                    </span>
+                    <Segmented label={t.stepTarget} value={target} onChange={setTarget} options={targets.map((x) => ({ value: x.profile, label: name(x.profile) }))} />
+                  </div>
+                  {targetInfo && (targetInfo.excluded.length > 0 || emptiedNow.length > 0 || targetInfo.durationChanged) && (
+                    <ul className="mt-3 space-y-1 text-xs text-muted">
+                      {targetInfo.excluded.length > 0 && <li>· {fmt(t.willExclude, { model: name(target), list: list(targetInfo.excluded) })}</li>}
+                      {emptiedNow.length > 0 && <li>· {fmt(t.willEmpty, { list: list(emptiedNow) })}</li>}
+                      {targetInfo.durationChanged && <li>· {fmt(t.durationChanged, { model: name(target), n: targetInfo.duration })}</li>}
+                    </ul>
+                  )}
+                </>
               )}
             </div>
+          )}
 
-            {targetForm()}
-          </div>
-        )}
+          {/* 3. 추가 항목 (대상에는 있고 원본에는 없는 것만) */}
+          {targetInfo && targetInfo.extraInputs.length > 0 && (
+            <div className={stepCls}>
+              <Label note={tg.optional}>{fmt(t.extras, { model: name(target) })}</Label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {targetInfo.extraInputs.map((k) => (
+                  <label key={k} className={k === "dialogue" ? "sm:col-span-2" : ""}>
+                    <span className="mb-1 block text-xs text-muted">{t.extraFields[k]?.label ?? k}</span>
+                    <input
+                      value={extras[k] ?? ""}
+                      maxLength={maxFieldChars}
+                      onChange={(e) => setExtras((x) => ({ ...x, [k]: e.target.value }))}
+                      placeholder={t.extraFields[k]?.hint}
+                      className={inputCls}
+                    />
+                  </label>
+                ))}
+                {targetInfo.extraInputs.includes("dialogue") && (
+                  <Select
+                    className="sm:col-span-2"
+                    label={t.dialogueMode}
+                    value={dialogueMode}
+                    disabled={!extras.dialogue?.trim()}
+                    onChange={setDialogueMode}
+                    options={(["on_screen", "voiceover"] as const).map((d) => ({ value: d, label: dialogueModes[d] ?? d }))}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-7">
+          <button onClick={submit} disabled={!ready || loading} className="btn btn-primary w-full py-3">
+            {loading ? t.converting : free || cost === 0 ? t.submitFree : fmt(t.submit, { cost })}
+          </button>
+          <p className="mt-2 text-xs text-faint">{free ? t.freeHelp : paste ? fmt(t.pasteCost, { cost }) : !sourceId && !paste ? t.needSource : ""}</p>
+        </div>
       </section>
 
-      <section className="flex min-h-80 flex-col rounded-md bg-surface p-5 lg:sticky lg:top-20 lg:self-start">
-        <p className="mb-3 text-sm font-semibold">{t.result}</p>
-        {loading && (
-          <p className="py-14 font-mono text-sm text-muted">
-            {t.converting}
-            <span className="animate-pulse">▍</span>
-          </p>
-        )}
-        {!loading && failure && (
-          <div className="border-l-2 border-danger bg-danger-soft p-4 text-sm text-danger">
-            <p>{failure.message}</p>
-            {failure.creditNotice && <p className="mt-2 text-xs font-medium">{tr[failure.creditNotice]}</p>}
-            {failure.abuseNotice && <p className="mt-2 text-xs font-semibold">{tr[failure.abuseNotice]}</p>}
-          </div>
-        )}
-        {!loading && !failure && result && (
-          <div className="flex flex-col gap-3">
-            {result.saved && result.createdAt && <p className="text-xs text-muted">{fmt(t.viewing, { date: fmtDate(result.createdAt, locale) })}</p>}
-            {result.notices?.includes("neutralized") && (
-              <p className="border-l-2 border-warn bg-warn-soft px-3 py-2 text-xs text-warn">{tr.neutralized}</p>
-            )}
-            {(result.excluded.length > 0 || result.emptied.length > 0 || result.durationChanged) && (
-              <div className="space-y-1 border-l-2 border-border px-3 py-1 text-xs text-muted">
-                {result.excluded.length > 0 && <p>{fmt(t.excluded, { list: list(result.excluded) })}</p>}
-                {result.emptied.length > 0 && <p>{fmt(t.emptied, { list: list(result.emptied) })}</p>}
-                {result.durationChanged && <p>{fmt(t.durationChanged, { model: name(result.target), n: result.duration ?? "" })}</p>}
-              </div>
-            )}
-            <p className="text-xs text-muted">{name(result.target)}</p>
-            <pre className="max-h-[30rem] overflow-auto border-l-2 border-accent bg-bg p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
-              {result.prompt}
-            </pre>
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => copy("prompt")} className="btn btn-primary">
-                {copied === "prompt" ? t.copied : t.copy}
-              </button>
+      {/* 결과 (생성기 결과 칸과 같은 모양) */}
+      <section className="flex min-h-96 flex-col rounded-md bg-surface lg:sticky lg:top-20 lg:mt-11 lg:self-start">
+        <div className="flex flex-1 flex-col p-5">
+          {loading && (
+            <div className="flex flex-1 flex-col justify-center py-14 font-mono text-sm text-muted">
+              <p>
+                {t.converting}
+                <span className="animate-pulse">▍</span>
+              </p>
             </div>
-            {result.negativePrompt && (
-              <div>
-                <p className="mb-1.5 text-xs font-semibold text-muted">{t.negative}</p>
-                <pre className="max-h-40 overflow-auto border-l-2 border-border bg-bg p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted">
-                  {result.negativePrompt}
-                </pre>
-                <button onClick={() => copy("negative")} className="btn btn-ghost mt-2">
-                  {copied === "negative" ? t.copied : t.copyNegative}
+          )}
+          {!loading && failure && (
+            <div className="border-l-2 border-danger bg-danger-soft p-4 text-sm text-danger">
+              <p>{failure.message}</p>
+              {failure.creditNotice && <p className="mt-2 text-xs font-medium">{tr[failure.creditNotice]}</p>}
+              {failure.abuseNotice && <p className="mt-2 text-xs font-semibold">{tr[failure.abuseNotice]}</p>}
+              {failure.code === "LOGIN_REQUIRED" && (
+                <Link href="/login?next=/convert" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
+                  {tr.loginCta}
+                </Link>
+              )}
+            </div>
+          )}
+          {!loading && !failure && !result && <div className="flex flex-1 items-center py-14 text-sm whitespace-pre-line text-faint">{t.empty}</div>}
+          {!loading && !failure && result && (
+            <div className="flex flex-col gap-3">
+              <p className="flex items-center justify-between gap-3 text-xs text-muted">
+                <span className="font-semibold text-text">{name(result.target)}</span>
+                {result.saved && result.createdAt && <span>{fmt(t.viewing, { date: fmtDate(result.createdAt, locale) })}</span>}
+              </p>
+              {result.notices?.includes("neutralized") && (
+                <p className="border-l-2 border-warn bg-warn-soft px-3 py-2 text-xs text-warn">{tr.neutralized}</p>
+              )}
+              <pre className="max-h-[30rem] overflow-auto border-l-2 border-accent bg-bg p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
+                {result.prompt}
+              </pre>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => copy("prompt")} className="btn btn-primary">
+                  {copied === "prompt" ? t.copied : t.copy}
                 </button>
+                {!result.saved && ready && (
+                  <button onClick={submit} className="btn btn-ghost">
+                    {t.again}
+                  </button>
+                )}
               </div>
-            )}
-            {!result.saved && <p className="text-[11px] text-faint">{t.again}</p>}
-          </div>
-        )}
-        {!loading && !failure && !result && <p className="py-14 text-sm text-faint">{t.lead}</p>}
+              {result.negativePrompt && (
+                <div className="mt-1">
+                  <p className="mb-1.5 text-xs font-semibold text-muted">{t.negative}</p>
+                  <pre className="max-h-40 overflow-auto border-l-2 border-border bg-bg p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-muted">
+                    {result.negativePrompt}
+                  </pre>
+                  <button onClick={() => copy("negative")} className="btn btn-ghost mt-2">
+                    {copied === "negative" ? t.copied : t.copyNegative}
+                  </button>
+                </div>
+              )}
+              {(result.excluded.length > 0 || result.emptied.length > 0 || result.durationChanged) && (
+                <ul className="space-y-1 text-xs text-muted">
+                  {result.excluded.length > 0 && <li>· {fmt(t.excluded, { list: list(result.excluded) })}</li>}
+                  {result.emptied.length > 0 && <li>· {fmt(t.emptied, { list: list(result.emptied) })}</li>}
+                  {result.durationChanged && <li>· {fmt(t.durationChanged, { model: name(result.target), n: result.duration ?? "" })}</li>}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {ackOpen && (
@@ -574,12 +628,14 @@ function ConvertHistory({
   t,
   locale,
   name,
+  loggedOut,
   onPick,
   onClose,
 }: {
   t: Dictionary["convert"];
   locale: string;
   name: (p?: string | null) => string;
+  loggedOut: boolean;
   onPick: (id: string, source: string | null) => void;
   onClose: () => void;
 }) {
@@ -591,15 +647,16 @@ function ConvertHistory({
       .catch(() => setItems([]));
   }, []);
   return (
-    <div className="absolute inset-x-0 top-9 z-20 max-h-[70vh] overflow-auto rounded-md border border-border bg-surface shadow-lg shadow-black/5">
+    <div className="absolute inset-x-0 top-11 z-20 max-h-[70vh] overflow-auto rounded-md border border-border bg-surface shadow-lg shadow-black/5">
       <div className="flex items-center justify-between border-b border-border px-4 py-2">
         <p className="text-sm font-semibold">{t.history}</p>
         <button onClick={onClose} className="text-xs text-muted hover:text-text">
-          ×
+          {t.close}
         </button>
       </div>
-      <p className="px-4 pt-2 text-[11px] text-faint">{t.historyNote}</p>
-      {items === null ? (
+      {loggedOut ? (
+        <p className="px-4 py-6 text-sm text-muted">{t.historyLogin}</p>
+      ) : items === null ? (
         <p className="px-4 py-6 text-sm text-faint">…</p>
       ) : items.length === 0 ? (
         <p className="px-4 py-6 text-sm text-muted">{t.historyEmpty}</p>

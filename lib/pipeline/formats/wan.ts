@@ -13,6 +13,7 @@ import { FACE_REQUEST, FACE_WORDS, FEET_WORDS, LEG_WORDS, STYLE_REQUEST, STYLE_W
 import { wanGenerationSystem } from "@/system/prompts-wan";
 import type { AssembleContext, KeyActionMode, OutputViolation } from "../assemble";
 import type { QualityWarning } from "../quality";
+import { IR_VERSION, fitActions, irCtxFrom, nounFromRef, type I2vIR } from "../ir";
 import type { Assembled, CheckArgs, OutputFormat, QualityArgs } from "./types";
 
 export const WAN_KEEP = ["only_present_people", "same_background", "same_outfit"] as const;
@@ -225,5 +226,57 @@ export function wanFormat(profile: Profile): OutputFormat<WanBlocks> {
       camera: b.camera || "고정 카메라",
       ...(b.look && { lighting: b.look }),
     }),
+    ir: {
+      fields: ["actions", "scene_change", "camera", "look"],
+      extraInputs: [],
+      fromBlocks: (b, ctx, safety) => {
+        const ph = ctx.keyMode === "placeholder";
+        return {
+          v: IR_VERSION,
+          mode: "i2v",
+          source: "wan",
+          subject: { noun: nounFromRef(b.subject, ctx.personCentric), ref: b.subject, detail: "" },
+          // Wan은 이미지에 보이는 장면을 다시 쓰지 않는다
+          scene: null,
+          look: b.look,
+          sceneChange: b.scene_change,
+          camera: b.camera,
+          // 빈칸 모드: 실제로 나가는 것은 지원 동작 하나 + 빈칸 (assembleWan과 같게)
+          actions: (ph ? b.actions.slice(0, 1) : b.actions).map((text) => ({ text })),
+          keyAction: ph ? 0 : b.key_action_index,
+          event: b.event,
+          sound: "",
+          music: "",
+          dialogue: null,
+          hold: { keepPose: false, frameExtension: "", keep: [...b.keep], negativeTags: [...b.negative_tags] },
+          ctx: irCtxFrom(ctx, safety),
+        };
+      },
+      toBlocks: (ir: I2vIR) => {
+        const ph = ir.ctx.keyMode === "placeholder";
+        const end = (t: string) => (/[.!?'"]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+        // 빈칸 모드: 빈칸 앞 동작을 한 문장 묶음으로 (Wan은 빈칸을 끝에 한 번만 넣는다)
+        const fit = ph
+          ? { actions: [{ text: ir.actions.slice(0, Math.max(ir.keyAction, 0) + 1).map((a) => end(a.text)).join(" ") }], keyAction: 0 }
+          : fitActions(ir.actions, ir.keyAction, 3);
+        const keep = (ir.source === "wan" ? ir.hold.keep : WAN_KEEP).filter((k): k is (typeof WAN_KEEP)[number] =>
+          (WAN_KEEP as readonly string[]).includes(k),
+        );
+        const tags = ir.hold.negativeTags.filter((t): t is (typeof WAN_NEGATIVE_TAGS)[number] =>
+          (WAN_NEGATIVE_TAGS as readonly string[]).includes(t),
+        );
+        return {
+          subject: ir.subject.ref || (ir.subject.noun === "none" ? "" : `the ${ir.subject.noun}`),
+          actions: fit.actions.map((a) => a.text),
+          key_action_index: fit.keyAction,
+          scene_change: ir.sceneChange,
+          look: ir.look,
+          camera: ir.camera,
+          keep: keep.slice(0, 3),
+          negative_tags: tags.slice(0, 3),
+          event: ir.event,
+        };
+      },
+    },
   };
 }

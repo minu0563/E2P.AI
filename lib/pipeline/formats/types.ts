@@ -6,6 +6,7 @@ import type * as z from "zod";
 import type { CameraPreset } from "@/lib/camera";
 import type { AssembleContext, Fields, KeyActionMode, OutputViolation } from "../assemble";
 import type { QualityWarning } from "../quality";
+import type { IrModule } from "../ir";
 
 export type FormatId = "h3" | "wan";
 
@@ -41,4 +42,6 @@ export interface OutputFormat<B = unknown> {
   quality(blocks: B, ctx: AssembleContext, args: QualityArgs): QualityWarning[];
   /** 항목별 입력 칸 회색 미리보기 값 */
   filled(blocks: B, facts: { appearance: string }, keyMode: KeyActionMode): Partial<Fields>;
+  /** 모델 중립 구조(IR) 변환: 지원 항목·추가 입력 칸·블록 ↔ IR */
+  ir: IrModule<B>;
 }

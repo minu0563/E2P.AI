@@ -21,7 +21,7 @@ export const CREDIT_CONFIG = creditConfig as {
   daily: { amount: number; credit_type: CreditType };
   monthly_promo_budget: number;
   daily_limit: number;
-  cost: { generate: number; start_end: number };
+  cost: { generate: number; start_end: number; convert: number };
   day_utc_offset_hours: number;
   reservation_ttl_minutes: number;
   block_fee: { free_per_day: number; counted_codes: string[] };
@@ -36,11 +36,13 @@ export function dayStart(now = new Date()) {
 /**
  * 정산 항목(멱등성 키 settle:*)의 note 규칙
  * - "generate": 성공 확정
+ * - "convert": 변환 성공 확정 (하루 생성 상한에 세지 않는다)
  * - "block:<CODE>": 차단, 반환 / "block_fee:<CODE>": 차단, 차감
  * - "error" | "cancel" | "stale": 반환
  */
 export type SettleReason =
   | { type: "generate" }
+  | { type: "convert" }
   | { type: "block"; code: string }
   | { type: "error" | "cancel" | "stale" };
 
@@ -190,40 +192,110 @@ export async function reserveCredits(userId: string, requestId: string, cost = C
   return db.$transaction(async (tx): Promise<ReserveResult> => {
     await lockUser(tx, userId);
     if (await tx.creditEntry.findFirst({ where: { requestId, kind: "reserve" } })) return { ok: true };
+    return reserveLocked(tx, userId, requestId, cost);
+  });
+}
 
-    // 하루 상한은 성공한 생성만 센다 (차단 수수료 제외; note 없는 건 이전 기록)
-    const today = await tx.creditEntry.count({
-      where: {
+/** 예약 본체 (lockUser 뒤, 같은 트랜잭션 안에서만 호출) */
+async function reserveLocked(tx: Tx, userId: string, requestId: string, cost: number): Promise<ReserveResult> {
+  // 하루 상한은 성공한 생성만 센다 (차단 수수료 제외; note 없는 건 이전 기록)
+  const today = await tx.creditEntry.count({
+    where: {
+      userId,
+      kind: "confirm",
+      OR: [{ note: null }, { note: "generate" }],
+      createdAt: { gte: dayStart() },
+    },
+  });
+  if (today >= CREDIT_CONFIG.daily_limit) return { ok: false, reason: "DAILY_LIMIT" };
+
+  const gs = await grantBalances(tx, userId);
+  if (gs.reduce((n, g) => n + g.left, 0) < cost) return { ok: false, reason: "NO_CREDITS" };
+
+  let need = cost;
+  for (const g of gs) {
+    if (!need) break;
+    const take = Math.min(g.left, need);
+    need -= take;
+    await tx.creditEntry.create({
+      data: {
+        id: randomUUID(),
         userId,
-        kind: "confirm",
-        OR: [{ note: null }, { note: "generate" }],
-        createdAt: { gte: dayStart() },
+        kind: "reserve",
+        creditType: g.creditType,
+        amount: -take,
+        grantId: g.id,
+        requestId,
+        idempotencyKey: `reserve:${requestId}:${g.id}`,
       },
     });
-    if (today >= CREDIT_CONFIG.daily_limit) return { ok: false, reason: "DAILY_LIMIT" };
+  }
+  return { ok: true };
+}
 
-    const gs = await grantBalances(tx, userId);
-    if (gs.reduce((n, g) => n + g.left, 0) < cost) return { ok: false, reason: "NO_CREDITS" };
+/**
+ * 변환 무료 권리 (2026-11-30 결정, total_plan.md 1.5):
+ * - 권리는 "가장 최근에 성공한 생성"에만 붙는다. 새로 생성하면 이전 생성의 권리는 사라진다.
+ * - 그 생성에서 아직 무료 변환을 쓰지 않았으면(쓴 것이 반환됐으면 안 쓴 것) 무료.
+ * - 무료 사용은 0크레딧 예약(grantId = convert_free:<원본 요청 ID>)으로 원장에 남긴다.
+ *   정산은 일반 예약과 같다: 성공 → 확정(권리 사용), 시스템 오류·취소 → 반환(권리 되살아남).
+ */
+const FREE_GRANT = (sourceRequestId: string) => `convert_free:${sourceRequestId}`;
 
-    let need = cost;
-    for (const g of gs) {
-      if (!need) break;
-      const take = Math.min(g.left, need);
-      need -= take;
+async function freeAvailableLocked(tx: Tx, userId: string, sourceRequestId: string) {
+  const latest = await tx.generationLog.findFirst({
+    where: { userId, outcome: "ok", mode: { not: "convert" } },
+    orderBy: { createdAt: "desc" },
+    select: { requestId: true },
+  });
+  if (latest?.requestId !== sourceRequestId) return false;
+  const claims = await tx.creditEntry.findMany({
+    where: { userId, kind: "reserve", grantId: FREE_GRANT(sourceRequestId) },
+    select: { requestId: true },
+  });
+  if (!claims.length) return true;
+  const released = await tx.creditEntry.count({
+    where: { requestId: { in: claims.map((c) => c.requestId!) }, kind: "release" },
+  });
+  return released >= claims.length;
+}
+
+/** 화면 표시용: 이 생성에서 무료 변환이 남았는지 (실제 판정은 reserveConvert가 잠금 안에서 다시 한다) */
+export async function freeConvertAvailable(userId: string, sourceRequestId: string) {
+  return freeAvailableLocked(db as unknown as Tx, userId, sourceRequestId);
+}
+
+export type ConvertReserveResult = { ok: true; free: boolean } | { ok: false; reason: "NO_CREDITS" | "DAILY_LIMIT" };
+
+/**
+ * 변환 예약. 내부 변환(sourceRequestId)이고 무료 권리가 남았으면 0크레딧 예약, 아니면 cost만큼 예약.
+ * 외부 변환(sourceRequestId = null)은 항상 cost.
+ */
+export async function reserveConvert(userId: string, requestId: string, sourceRequestId: string | null, cost = CREDIT_CONFIG.cost.convert) {
+  await releaseStaleReservations(userId);
+  sweepAllStale();
+  return db.$transaction(async (tx): Promise<ConvertReserveResult> => {
+    await lockUser(tx, userId);
+    const existing = await tx.creditEntry.findFirst({ where: { requestId, kind: "reserve" } });
+    if (existing) return { ok: true, free: existing.grantId.startsWith("convert_free:") };
+    if (sourceRequestId && (await freeAvailableLocked(tx, userId, sourceRequestId))) {
       await tx.creditEntry.create({
         data: {
           id: randomUUID(),
           userId,
           kind: "reserve",
-          creditType: g.creditType,
-          amount: -take,
-          grantId: g.id,
+          creditType: "promo",
+          amount: 0,
+          grantId: FREE_GRANT(sourceRequestId),
           requestId,
-          idempotencyKey: `reserve:${requestId}:${g.id}`,
+          idempotencyKey: `reserve:${requestId}:free`,
+          note: "convert_free",
         },
       });
+      return { ok: true, free: true };
     }
-    return { ok: true };
+    const r = await reserveLocked(tx, userId, requestId, cost);
+    return r.ok ? { ok: true, free: false } : r;
   });
 }
 
@@ -250,7 +322,7 @@ async function settle(userId: string, requestId: string, reason: SettleReason): 
     });
     if (settled) return none;
 
-    let confirm = reason.type === "generate";
+    let confirm = reason.type === "generate" || reason.type === "convert";
     let note: string = reason.type;
     let blockFee = false;
     let blockWarn = false;
@@ -306,6 +378,8 @@ async function settle(userId: string, requestId: string, reason: SettleReason): 
 
 /** 생성 성공 → 확정 */
 export const confirmCredits = (userId: string, requestId: string) => settle(userId, requestId, { type: "generate" });
+/** 변환 성공 → 확정 (무료 예약이면 무료 권리 사용) */
+export const confirmConvert = (userId: string, requestId: string) => settle(userId, requestId, { type: "convert" });
 /** 차단 → 오늘 센 차단 수에 따라 반환 또는 차감 */
 export const settleBlocked = (userId: string, requestId: string, code: string) =>
   settle(userId, requestId, { type: "block", code });

@@ -45,8 +45,8 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
   const [balance, consent, today, total, blocked, entries, logs, fees] = await Promise.all([
     getBalance(user.id),
     db.consent.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
-    db.generationLog.count({ where: { userId: user.id, outcome: "ok", createdAt: { gte: today0 } } }),
-    db.generationLog.count({ where: { userId: user.id, outcome: "ok" } }),
+    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { not: "convert" }, createdAt: { gte: today0 } } }),
+    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { not: "convert" } } }),
     db.generationLog.count({ where: { userId: user.id, outcome: "block" } }),
     db.creditEntry.findMany({
       where: { userId: user.id, kind: { not: "confirm" } },

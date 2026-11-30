@@ -134,6 +134,13 @@ model GenerationLog {
   imageTier      String?
   imageStoredAt  DateTime?
   imageExpiresAt DateTime?
+  /// 모델 중립 구조(IR, lib/pipeline/ir.ts). 성공한 생성만. 변환은 이것만 쓴다(클라이언트가 보낸 IR은 받지 않음)
+  ir              Json?
+  /// 변환 기록(mode "convert")만: 내부 변환의 원본 생성 요청 ID(외부 변환은 null), 원본 프로필(profile은 대상 프로필)
+  sourceRequestId String?
+  sourceProfile   String?
+  /// 변환 기록만: { kind: internal|external, free, excluded, emptied, extras }
+  convert         Json?
   /// 관리자 오탐 표시 (프롬프트 보정·평가 세트용)
   falsePositive     Boolean   @default(false)
   falsePositiveNote String?
@@ -146,6 +153,8 @@ model GenerationLog {
   @@index([ageAssessment, createdAt])
   @@index([imageHash])
   @@index([imageTier, createdAt])
+  @@index([sourceRequestId])
+  @@index([userId, mode, createdAt])
 }
 
 /// 관리자 작업 기록 (누가 언제 무엇을). 추가만 한다

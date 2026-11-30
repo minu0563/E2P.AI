@@ -10,7 +10,8 @@ export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id");
   const rows = await db.generationLog.findMany({
     // 성공한 생성만 (거절·오류·취소는 다시 열 이유가 없다)
-    where: { userId: user.id, outcome: "ok", ...(id && { requestId: id }) },
+    // 변환 기록은 변환기 내역(/api/convert/history)에서 본다
+    where: { userId: user.id, outcome: "ok", mode: { not: "convert" }, ...(id && { requestId: id }) },
     orderBy: { createdAt: "desc" },
     take: id ? 1 : 30,
     select: { requestId: true, createdAt: true, outcome: true, requestText: true, prompt: true, input: true },

@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { joinPrompt, type HistoryInput } from "@/lib/history";
 import { releaseSlot } from "@/lib/limits";
 import { runPipeline, type Judgment, type PipelineInput, type PipelineResult } from "@/lib/pipeline";
+import type { I2vIR } from "@/lib/pipeline/ir";
 import type { Profile } from "@/lib/profile";
 import { BLOCK_MESSAGES } from "@/lib/safety/messages";
 
@@ -46,6 +47,7 @@ async function writeLog(
   usage: Usage,
   judgment: Judgment | null,
   prompt?: string,
+  ir?: I2vIR,
 ) {
   if (j.noRecord) return;
   const img = judgment?.image;
@@ -62,6 +64,7 @@ async function writeLog(
         blockCode,
         creditCost,
         prompt: prompt ?? null,
+        ...(ir && { ir: ir as unknown as Prisma.InputJsonValue }),
         input: j.savedInput,
         model: usage.model,
         aiCalls: usage.calls,
@@ -178,7 +181,7 @@ export async function runGeneration(
     let abuseNotice: AbuseNotice | null = null;
     if (result.ok) {
       await confirmCredits(j.userId, j.requestId);
-      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt));
+      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt), result.ir);
       // 노골적 요청을 중화해 생성한 경우도 연속 차단 집계에 넣는다 (반복 시도 → 경고·일시 제한)
       if (result.abuseCode && !j.noRecord) {
         abuseNotice = await recordBlock(j.userId, result.abuseCode).catch((e) => {
@@ -200,8 +203,10 @@ export async function runGeneration(
     }
     const { total } = await getBalance(j.userId);
     // abuseCode는 내부 집계용 → 응답에 넣지 않는다 (판정 라벨 비노출)
-    const { abuseCode: _abuse, ...pub } = result.ok ? result : { ...result, abuseCode: undefined };
+    // IR도 서버에만 둔다 (변환은 요청 ID로 저장된 IR을 찾아 쓴다)
+    const { abuseCode: _abuse, ir: _ir, ...pub } = result.ok ? result : { ...result, abuseCode: undefined, ir: undefined };
     void _abuse;
+    void _ir;
     return { ...pub, balance: total, creditNotice, abuseNotice };
   } catch (e) {
     console.error("[generate] unexpected", String(e).slice(0, 300));

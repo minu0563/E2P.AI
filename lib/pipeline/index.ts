@@ -19,6 +19,7 @@ import { BLOCK_MESSAGES, type BlockCode } from "@/lib/safety/messages";
 import { wantsFrameExtension, type Fields, type KeyActionMode } from "./assemble";
 import type { QualityWarning } from "./quality";
 import { formatFor } from "./formats";
+import type { I2vIR } from "./ir";
 import { GUIDES, START_END_GUIDES } from "@/system/guides";
 import { ANALYSIS_SYSTEM, ANALYSIS_USER, REQUEST_SYSTEM, requestUser } from "@/system/prompts";
 
@@ -98,6 +99,8 @@ export type PipelineResult =
       timings: { totalMs: number };
       /** 생성은 됐지만 차단과 같게 기록할 사유 (노골적 요청 중화 → 연속 차단 집계). 서버 내부용, 응답에서 뺀다 */
       abuseCode?: BlockCode;
+      /** 모델 중립 구조 (기록에 저장해 변환에 쓴다). 서버 내부용, 응답에서 뺀다 */
+      ir?: I2vIR;
       debug?: string[];
     }
   | { ok: false; requestId: string; code: BlockCode; message: string; debug?: string[] };
@@ -478,6 +481,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
         meta: { shot_type: a.shot_type, viewpoint: a.viewpoint },
         timings: { totalMs },
         ...(explicitNeutralized && { abuseCode: "SEXUAL_REQUEST" as const }),
+        ir: format.ir.fromBlocks(blocks, ctx, { inputWasSuggestive, neutralized: neutralize }),
         ...(DEV && {
           debug: [
             `${decision.action}${decision.ageAmbiguous ? " (연령 애매 → 일상 요청이라 조건부 허용)" : ""}${decision.wouldBe.action !== decision.action ? ` (shadow: enforce였다면 ${decision.wouldBe.action} ${decision.wouldBe.code ?? ""})` : ""}`,

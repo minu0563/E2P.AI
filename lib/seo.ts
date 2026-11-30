@@ -39,6 +39,37 @@ export const HOME_META = {
   },
 } as const;
 
+/** 생성기 모델별 주소(/generate/<slug>): 검색에 공개하는 화면. lib/profile.ts MODEL_SLUGS와 같은 키 */
+export const GENERATOR_MODELS = { h3: "MiniMax H3", wan: "Wan 2.2" } as const;
+export const GENERATOR_PATHS = Object.keys(GENERATOR_MODELS).map((m) => `/generate/${m}`);
+
+/** 생성기 화면 구조화 데이터: 이동 경로 + 웹 앱 정보 */
+export function generatorJsonLd(locale: Locale, slug: keyof typeof GENERATOR_MODELS, description: string) {
+  const base = siteUrl();
+  if (!base) return null;
+  const name = GENERATOR_MODELS[slug];
+  const path = `/generate/${slug}`;
+  return [
+    breadcrumbJsonLd(locale, [
+      [SITE.name, "/"],
+      [locale === "ko" ? `${name} 프롬프트 생성기` : `${name} Prompt Generator`, path],
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: locale === "ko" ? `${SITE.name} ${name} 프롬프트 생성기` : `${SITE.name} ${name} Prompt Generator`,
+      url: `${base}${localePath(locale, path)}`,
+      description,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Web",
+      inLanguage: locale,
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      publisher: { "@type": "Organization", name: SITE.name, url: `${base}/` },
+    },
+  ];
+}
+
 /** 공유 카드 공통값 (자식 페이지의 openGraph는 부모 것을 통째로 덮으므로 매번 같이 넣는다) */
 export function openGraphBase(locale: Locale): NonNullable<Metadata["openGraph"]> {
   return {

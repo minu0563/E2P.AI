@@ -10,11 +10,11 @@ const PATH = "/guide/wan-2-2";
 const META = {
   ko: {
     title: "Wan 2.2 프롬프트 가이드",
-    description: "Wan 2.2 이미지→영상 프롬프트 작성법, 부정 프롬프트, 예시.",
+    description: "Wan 2.2 이미지→영상(i2v) 프롬프트 쓰는 법: 장면·동작·카메라 순서, 길이, 부정 프롬프트, 실제 예시와 무료 생성기.",
   },
   en: {
     title: "Wan 2.2 Prompt Guide",
-    description: "How to write Wan 2.2 image-to-video prompts, negative prompts and examples.",
+    description: "How to write Wan 2.2 image-to-video prompts: scene, motion and camera order, length, negative prompts, real examples and a free generator.",
   },
 };
 

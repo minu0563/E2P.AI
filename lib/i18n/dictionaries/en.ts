@@ -336,7 +336,7 @@ const en: Dictionary = {
     settings: "Match these in your video tool",
     frames: "{n} frames (at {fps}fps)",
     negative: "Negative prompt",
-    negativeHelp: "Paste into the negative prompt box in ComfyUI. With CFG 1 (Lightning etc.) the negative prompt has no effect.",
+    negativeHelp: "Paste into the negative prompt box.",
     copyNegative: "Copy negative prompt",
     seconds: "{n}s",
     blockFee: "Repeated declined requests today: this one used a credit.",

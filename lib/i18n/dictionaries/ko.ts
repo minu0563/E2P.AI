@@ -346,7 +346,7 @@ const ko = {
     settings: "영상 도구에서 맞출 설정",
     frames: "{n}프레임 ({fps}fps 기준)",
     negative: "부정 프롬프트",
-    negativeHelp: "ComfyUI의 부정 프롬프트 칸에 붙여 넣으세요. CFG 1(Lightning 등)로 돌리면 부정 프롬프트는 적용되지 않습니다.",
+    negativeHelp: "부정 프롬프트 칸에 붙여 넣으세요.",
     copyNegative: "부정 프롬프트 복사",
     seconds: "{n}초",
     blockFee: "오늘 차단이 반복되어 이번 요청은 크레딧이 차감되었습니다.",

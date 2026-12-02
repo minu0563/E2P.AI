@@ -102,23 +102,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 요청 예시가 흘러간다 */}
-      <section aria-label={t.examplesTitle} className="home-marquee overflow-hidden border-y border-line py-5">
-        <div className="home-marquee-track">
-          {[0, 1].map((k) => (
-            <ul key={k} aria-hidden={k === 1} className="flex shrink-0 items-center">
-              {t.marquee.map((m) => (
-                <li key={m} className="flex items-center px-6 text-lg font-semibold tracking-tight whitespace-nowrap text-muted">
-                  “{m}”<span aria-hidden className="ml-12 text-accent">✦</span>
-                </li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </section>
-
       {/* 01 E2P.AI란? 같은 요청이 모델마다 다른 프롬프트가 된다 */}
-      <section>
+      <section className="border-t border-line">
         <div className="mx-auto w-full max-w-6xl px-4 py-24">
           <div data-reveal className="max-w-3xl">
             <p className="label">01 · {t.about.label}</p>

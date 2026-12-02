@@ -92,24 +92,6 @@
   transform: scaleX(1);
 }
 
-/* 요청 예시가 끝없이 흘러간다 */
-.home-marquee {
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.home-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: home-marquee 40s linear infinite;
-}
-.home-marquee:hover .home-marquee-track {
-  animation-play-state: paused;
-}
-@keyframes home-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 /* 타자 커서·화살표 */
 .home-caret {
   animation: home-blink 1s steps(1) infinite;
@@ -194,7 +176,6 @@
 @media (prefers-reduced-motion: reduce) {
   .home-flow,
   .home-rise,
-  .home-marquee-track,
   .home-caret,
   .home-arrow,
   .home-arrow-x,

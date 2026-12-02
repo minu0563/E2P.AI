@@ -195,6 +195,10 @@ body {
 .prose-doc ul.not-prose > li::before {
   content: none;
 }
+.prose-doc ol.not-prose {
+  list-style: none;
+  padding-left: 0;
+}
 .prose-doc .not-prose a {
   text-decoration: none;
 }

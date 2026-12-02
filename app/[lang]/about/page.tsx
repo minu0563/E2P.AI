@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { DocPage } from "@/components/doc-page";
 import { getLocale } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
@@ -35,7 +35,7 @@ function Ko() {
         <li>이미지나 영상을 생성하지 않습니다. 결과 프롬프트는 이용자가 사용하는 도구에서 씁니다.</li>
       </ul>
       <p className="mt-8">
-        <Link href="/generate">생성기에서 직접 써 보기 →</Link>
+        <LocaleLink href="/generate">생성기에서 직접 써 보기 →</LocaleLink>
       </p>
       <p className="mt-6 text-xs">모델 이름은 설명 목적으로만 사용하며, 해당 모델 제공사와 제휴 관계가 없습니다.</p>
     </DocPage>
@@ -61,7 +61,7 @@ function En() {
         <li>It does not generate images or videos. You use the prompt in your own tool.</li>
       </ul>
       <p className="mt-8">
-        <Link href="/generate">Try the generator →</Link>
+        <LocaleLink href="/generate">Try the generator →</LocaleLink>
       </p>
       <p className="mt-6 text-xs">Model names are used for descriptive purposes only. We are not affiliated with their providers.</p>
     </DocPage>

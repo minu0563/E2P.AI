@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
 import { getLocale } from "@/lib/i18n";
@@ -47,11 +47,11 @@ function Ko() {
       </ul>
 
       <h2>5. 환불이 제한되는 경우</h2>
-      <p>약관이나 <Link href="/policy">허용 가능 이용 정책</Link> 위반으로 이용이 정지된 경우, 관련 법령이 허용하는 범위에서 환불이 제한될 수 있습니다.</p>
+      <p>약관이나 <LocaleLink href="/policy">허용 가능 이용 정책</LocaleLink> 위반으로 이용이 정지된 경우, 관련 법령이 허용하는 범위에서 환불이 제한될 수 있습니다.</p>
 
       <h2>6. 신청 방법</h2>
       <p>
-        <Link href="/contact">문의</Link>({SITE.contactEmail})로 가입 이메일, 결제일, 환불 사유를 보내 주세요. 영업일 기준 3일 안에 답변하고,
+        <LocaleLink href="/contact">문의</LocaleLink>({SITE.contactEmail})로 가입 이메일, 결제일, 환불 사유를 보내 주세요. 영업일 기준 3일 안에 답변하고,
         환불은 결제 수단에 따라 3~7영업일이 걸릴 수 있습니다.
       </p>
       <p className="mt-6 text-xs">이 정책은 「전자상거래 등에서의 소비자보호에 관한 법률」 등 관련 법령보다 이용자에게 불리하게 적용되지 않습니다.</p>
@@ -89,11 +89,11 @@ function En() {
       </ul>
 
       <h2>5. Exceptions</h2>
-      <p>Refunds may be limited, to the extent permitted by law, for accounts suspended for violating our terms or <Link href="/policy">Acceptable Use Policy</Link>.</p>
+      <p>Refunds may be limited, to the extent permitted by law, for accounts suspended for violating our terms or <LocaleLink href="/policy">Acceptable Use Policy</LocaleLink>.</p>
 
       <h2>6. How to request</h2>
       <p>
-        Email us via the <Link href="/contact">Contact</Link> page ({SITE.contactEmail}) with your account email, payment date and
+        Email us via the <LocaleLink href="/contact">Contact</LocaleLink> page ({SITE.contactEmail}) with your account email, payment date and
         reason. We reply within 3 business days; refunds take 3–7 business days depending on the payment method.
       </p>
       <p className="mt-6 text-xs">This policy does not limit any rights you have under applicable consumer protection law.</p>

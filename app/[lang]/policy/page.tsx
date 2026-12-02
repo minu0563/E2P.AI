@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
 import { getLocale } from "@/lib/i18n";
@@ -51,7 +51,7 @@ function Ko() {
       <p>짧은 시간에 반복해서 거절되는 요청이 확인되면 경고, 일시 제한, 이용 정지 순으로 조치합니다. 거절된 요청에는 크레딧이 차감되지 않지만, 위반 횟수에는 포함됩니다.</p>
 
       <h2>오차단 이의 제기</h2>
-      <p>정상적인 요청이 거절되었다면 <Link href="/contact">문의</Link>로 알려 주세요. 검토 후 기준 개선에 반영합니다.</p>
+      <p>정상적인 요청이 거절되었다면 <LocaleLink href="/contact">문의</LocaleLink>로 알려 주세요. 검토 후 기준 개선에 반영합니다.</p>
       <AdSlot placement="policy" media="narrow" />
     </DocPage>
   );
@@ -91,7 +91,7 @@ function En() {
       <p>Repeated declined requests in a short period lead to a warning, a temporary restriction and then suspension. Declined requests do not use credits but do count toward violations.</p>
 
       <h2>Appeals</h2>
-      <p>If a legitimate request was declined, tell us via <Link href="/contact">Contact</Link>. We review appeals and use them to improve our rules.</p>
+      <p>If a legitimate request was declined, tell us via <LocaleLink href="/contact">Contact</LocaleLink>. We review appeals and use them to improve our rules.</p>
       <AdSlot placement="policy" media="narrow" />
     </DocPage>
   );

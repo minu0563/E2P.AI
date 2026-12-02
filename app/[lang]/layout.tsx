@@ -8,7 +8,7 @@ import { Logo } from "@/components/logo";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/config";
 import ads from "@/config/ads.json";
-import { HOME_META, openGraphBase, siteUrl } from "@/lib/seo";
+import { HOME_META, localePath, openGraphBase, siteUrl } from "@/lib/seo";
 import { FOOTER_LINKS, NAV, SITE } from "@/lib/site";
 import "../globals.css";
 
@@ -49,12 +49,12 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-bg">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:gap-10">
-            <Link href="/" aria-label={SITE.name} className="shrink-0">
+            <Link href={localePath(locale, "/")} aria-label={SITE.name} className="shrink-0">
               <Logo />
             </Link>
             <nav className="flex gap-4 text-sm sm:gap-6">
               {NAV.map((n) => (
-                <Link key={n.href} href={n.href} className="text-muted transition hover:text-text">
+                <Link key={n.href} href={localePath(locale, n.href)} className="text-muted transition hover:text-text">
                   {t.nav[n.key]}
                 </Link>
               ))}
@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
               </div>
               <nav className="grid grid-cols-2 content-start gap-x-6 gap-y-2 text-muted">
                 {FOOTER_LINKS.map((l) => (
-                  <Link key={l.href} href={l.href} className="hover:text-text">
+                  <Link key={l.href} href={localePath(locale, l.href)} className="hover:text-text">
                     {t.footer[l.key]}
                   </Link>
                 ))}

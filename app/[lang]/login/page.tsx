@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { Suspense } from "react";
 import { getDictionary } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
@@ -43,13 +43,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/[lang]/log
         </div>
 
         <p className="mt-8 text-center text-xs text-faint">
-          <Link href="/faq" className="hover:text-text">
+          <LocaleLink href="/faq" className="hover:text-text">
             {dict.nav.faq}
-          </Link>
+          </LocaleLink>
           <span className="mx-2">·</span>
-          <Link href="/contact" className="hover:text-text">
+          <LocaleLink href="/contact" className="hover:text-text">
             {dict.footer.contact}
-          </Link>
+          </LocaleLink>
         </p>
       </div>
     </main>

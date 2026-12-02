@@ -2,7 +2,7 @@ import { AdSlot } from "@/components/ad-slot";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, localePath, pageMeta, siteUrl } from "@/lib/seo";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { DocPage } from "@/components/doc-page";
 import { GuideToc, PromptAnatomy } from "@/components/guide-motion";
 import { getLocale } from "@/lib/i18n";
@@ -439,12 +439,12 @@ The background stays the same.`}</pre>
           : "If trimming words and counting actions every time gets tedious, E2P.AI writes this format for you, negative prompt included, from one photo and one line of request. It leaves out what the photo shows and fills in motion, camera and what should stay."}
       </p>
       <p>
-        <Link href="/generate/wan">{ko ? "E2P.AI로 Wan 2.2 프롬프트 만들기 →" : "Make a Wan 2.2 prompt with E2P.AI →"}</Link>
+        <LocaleLink href="/generate/wan">{ko ? "E2P.AI로 Wan 2.2 프롬프트 만들기 →" : "Make a Wan 2.2 prompt with E2P.AI →"}</LocaleLink>
       </p>
       <p>
-        <Link href="/convert">
+        <LocaleLink href="/convert">
           {ko ? "이미 만든 MiniMax H3 프롬프트를 Wan 2.2 형식으로 바꾸려면 변환기를 쓰세요 →" : "Have a MiniMax H3 prompt? Convert it to Wan 2.2 in the converter →"}
-        </Link>
+        </LocaleLink>
       </p>
       <p className="mt-6 text-xs">
         {ko

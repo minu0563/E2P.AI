@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
 import { JsonLd } from "@/components/json-ld";
@@ -40,9 +40,9 @@ export default async function GuideIndexPage() {
           return (
             <li key={m.name}>
               {m.guide ? (
-                <Link href={`/guide/${m.guide}`} className="block rounded-lg border border-line p-5 no-underline transition hover:border-accent">
+                <LocaleLink href={`/guide/${m.guide}`} className="block rounded-lg border border-line p-5 no-underline transition hover:border-accent">
                   {inner}
-                </Link>
+                </LocaleLink>
               ) : (
                 <div className="rounded-lg border border-border p-5">{inner}</div>
               )}

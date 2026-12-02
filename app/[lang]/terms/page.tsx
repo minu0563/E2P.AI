@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
 import creditConfig from "@/config/credits.json";
@@ -62,12 +62,12 @@ function Ko() {
         <li>정책에 따라 거절된 요청은 하루 3회까지 크레딧을 차감하지 않습니다. 같은 날 요청 내용 때문에 거절된 요청이 3회를 넘으면, 그 뒤 거절된 요청에는 크레딧이 차감됩니다. 이미지 판정으로 거절된 요청은 횟수와 상관없이 차감하지 않습니다.</li>
         <li>가입·이벤트로 무상 지급된 크레딧에는 유효기간이 있으며, 기간이 지나면 소멸합니다. 무상 크레딧은 환불 대상이 아닙니다.</li>
         <li>현재 서비스는 유료 판매 없이 무상 크레딧으로만 운영합니다: 가입 시 {creditConfig.signup.amount}크레딧({creditConfig.signup.expires_days}일 유효), 매일 {creditConfig.daily.amount}크레딧(그날 한국 시간 자정에 소멸, 이월되지 않음). 지급량은 공지 후 바뀔 수 있습니다.</li>
-        <li>유료 크레딧의 환불은 <Link href="/refund">환불 정책</Link>을 따릅니다.</li>
+        <li>유료 크레딧의 환불은 <LocaleLink href="/refund">환불 정책</LocaleLink>을 따릅니다.</li>
         <li>하루 이용 건수 등 이용 한도를 둘 수 있습니다.</li>
       </ul>
 
       <h2>제7조 (이용자의 의무와 금지 행위)</h2>
-      <p>이용자는 <Link href="/policy">허용 가능 이용 정책</Link>을 지켜야 하며, 다음 행위를 해서는 안 됩니다.</p>
+      <p>이용자는 <LocaleLink href="/policy">허용 가능 이용 정책</LocaleLink>을 지켜야 하며, 다음 행위를 해서는 안 됩니다.</p>
       <ul>
         <li>본인이 아니거나 사용 동의를 받지 않은 인물의 이미지를 사용하는 행위</li>
         <li>동의 없는 성적 콘텐츠, 딥페이크(허위영상물) 제작을 목적으로 하는 이용</li>
@@ -88,7 +88,7 @@ function Ko() {
       <ul>
         <li>
           회사는 서비스 제공, 품질 점검, 문의 대응, 부정 이용 방지 및 법령에 따른 대응을 위해 이용자가 올린 이미지를{" "}
-          <Link href="/privacy">개인정보처리방침</Link>에 정한 기간 동안 암호화해 보관하며, 기간이 지나면 삭제합니다.
+          <LocaleLink href="/privacy">개인정보처리방침</LocaleLink>에 정한 기간 동안 암호화해 보관하며, 기간이 지나면 삭제합니다.
         </li>
         <li>회사는 보관 중인 이미지를 위 목적 외에 사용하지 않으며, AI 모델 학습에 사용하지 않습니다.</li>
       </ul>
@@ -111,7 +111,7 @@ function Ko() {
       <ul>
         <li>서비스는 정책에 맞지 않는 요청을 거절하거나 일부 표현을 중립적으로 조정할 수 있습니다.</li>
         <li>위반이 반복되면 경고, 일시 제한, 이용 정지 순으로 조치할 수 있으며, 중대한 위반은 바로 정지할 수 있습니다.</li>
-        <li>이용자는 조치에 이의가 있으면 <Link href="/contact">문의</Link>로 이의를 제기할 수 있습니다.</li>
+        <li>이용자는 조치에 이의가 있으면 <LocaleLink href="/contact">문의</LocaleLink>로 이의를 제기할 수 있습니다.</li>
       </ul>
 
       <h2>제12조 (서비스 변경·중단)</h2>
@@ -174,12 +174,12 @@ function En() {
         <li>Up to 3 requests declined by our policy per day do not use credits. After more than 3 requests are declined in a day because of what was requested, further declined requests use a credit. Requests declined because of the image never use credits.</li>
         <li>Free credits (sign-up, promotions) expire after the stated period and are not refundable.</li>
         <li>The Service currently runs on free credits only, with no paid plans: {creditConfig.signup.amount} credits on sign-up (valid for {creditConfig.signup.expires_days} days) and {creditConfig.daily.amount} credits each day (expiring at midnight Korea time, not carried over). Amounts may change after notice.</li>
-        <li>Paid credits are refunded according to our <Link href="/refund">Refund Policy</Link>.</li>
+        <li>Paid credits are refunded according to our <LocaleLink href="/refund">Refund Policy</LocaleLink>.</li>
         <li>Daily usage limits may apply.</li>
       </ul>
 
       <h2>6. Your responsibilities</h2>
-      <p>You must follow our <Link href="/policy">Acceptable Use Policy</Link>. In particular, you may not:</p>
+      <p>You must follow our <LocaleLink href="/policy">Acceptable Use Policy</LocaleLink>. In particular, you may not:</p>
       <ul>
         <li>use images of anyone other than yourself or people who have consented;</li>
         <li>create non-consensual sexual content or deepfakes;</li>
@@ -200,7 +200,7 @@ function En() {
       <ul>
         <li>
           We store the images you upload, encrypted, for the periods set out in the{" "}
-          <Link href="/privacy">Privacy Policy</Link> to provide the Service, check quality, handle support requests,
+          <LocaleLink href="/privacy">Privacy Policy</LocaleLink> to provide the Service, check quality, handle support requests,
           prevent abuse and comply with the law, and delete them when those periods end.
         </li>
         <li>We do not use stored images for any other purpose, and never to train AI models.</li>
@@ -224,7 +224,7 @@ function En() {
       <p>
         We may decline requests that do not meet our policy or neutralize parts of them. Repeated violations may lead
         to a warning, a temporary restriction and then suspension; serious violations may lead to immediate
-        suspension. You can appeal via the <Link href="/contact">Contact</Link> page.
+        suspension. You can appeal via the <LocaleLink href="/contact">Contact</LocaleLink> page.
       </p>
 
       <h2>11. Changes to the Service</h2>

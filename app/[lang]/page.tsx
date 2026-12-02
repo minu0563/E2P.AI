@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { JsonLd } from "@/components/json-ld";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { HOME_META, homeJsonLd, pageMeta } from "@/lib/seo";
@@ -83,12 +83,12 @@ export default async function Home() {
               {t.lead}
             </p>
             <div className="home-rise mt-8 flex items-center gap-5" style={delay(3)}>
-              <Link href="/generate" className="btn btn-primary px-5 py-3">
+              <LocaleLink href="/generate" className="btn btn-primary px-5 py-3">
                 {t.cta} <span aria-hidden>→</span>
-              </Link>
-              <Link href="/guide" className="text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-accent">
+              </LocaleLink>
+              <LocaleLink href="/guide" className="text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-accent">
                 {t.secondary}
-              </Link>
+              </LocaleLink>
             </div>
             <p className="home-rise mt-6 font-mono text-xs text-faint" style={delay(4)}>
               {t.heroModels}
@@ -219,9 +219,9 @@ export default async function Home() {
             <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] sm:text-[2.6rem]">{t.convert.title}</h2>
             <span aria-hidden className="home-rule" />
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{t.convert.body}</p>
-            <Link href="/convert" className="btn btn-primary mt-8 inline-flex px-5 py-3">
+            <LocaleLink href="/convert" className="btn btn-primary mt-8 inline-flex px-5 py-3">
               {t.convert.cta} <span aria-hidden>→</span>
-            </Link>
+            </LocaleLink>
           </div>
 
           <div data-reveal className="home-convert rounded-xl border border-line bg-surface/60 p-6">
@@ -265,10 +265,10 @@ export default async function Home() {
                   className={`text-4xl font-bold tracking-[-0.04em] sm:text-6xl ${m.live ? "text-text" : "text-faint"}`}
                 >
                   {m.guide ? (
-                    <Link href={`/guide/${m.guide}`} className="hover:text-accent">
+                    <LocaleLink href={`/guide/${m.guide}`} className="hover:text-accent">
                       {m.name}
                       <span aria-hidden className="home-model-arrow ml-3 text-accent">→</span>
-                    </Link>
+                    </LocaleLink>
                   ) : (
                     m.name
                   )}
@@ -303,9 +303,9 @@ export default async function Home() {
       <section className="border-t border-line">
         <div className="mx-auto w-full max-w-6xl px-4 py-24">
           <Heading label={`06 · ${t.faq.label}`} title={t.faq.title}>
-            <Link href="/faq" className="text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-accent">
+            <LocaleLink href="/faq" className="text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-accent">
               {t.faq.more} →
-            </Link>
+            </LocaleLink>
           </Heading>
           <dl className="border-t border-line">
             {t.faq.items.map((f, i) => (
@@ -334,9 +334,9 @@ export default async function Home() {
             <div>
               <h2 className="text-2xl font-bold tracking-tight">{t.finalTitle}</h2>
             </div>
-            <Link href="/generate" className="btn shrink-0 bg-bg px-6 py-3 text-text hover:bg-accent hover:text-accent-fg">
+            <LocaleLink href="/generate" className="btn shrink-0 bg-bg px-6 py-3 text-text hover:bg-accent hover:text-accent-fg">
               {t.cta} <span aria-hidden>→</span>
-            </Link>
+            </LocaleLink>
           </div>
         </div>
       </section>

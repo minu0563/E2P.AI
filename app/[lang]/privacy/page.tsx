@@ -59,8 +59,8 @@ function Ko() {
 
       <h2>2. 보유·이용 기간</h2>
       <ul>
-        <li>계정 정보: 회원 탈퇴 시까지. 다만 부정 이용 방지와 수사기관 협조를 위해 이메일 주소·계정 식별자·정지 기록은 탈퇴 후 [1년, 확정 필요] 보관한 뒤 파기</li>
-        <li>요청 기록·크레딧 내역: 생성일로부터 [1년, 확정 필요] 보관한 뒤 파기 (회원 탈퇴로 앞당겨 파기하지 않음)</li>
+        <li>계정 정보: 회원 탈퇴 시까지. 다만 부정 이용 방지와 수사기관 협조를 위해 이메일 주소·계정 식별자·정지 기록은 탈퇴 후 1년 보관한 뒤 파기</li>
+        <li>요청 기록·크레딧 내역: 생성일로부터 1년 보관한 뒤 파기 (회원 탈퇴로 앞당겨 파기하지 않음)</li>
         <li>결제 도입 시 「전자상거래법」에 따른 보관: 계약·청약철회 및 대금결제 기록 5년, 소비자 불만·분쟁 처리 기록 3년</li>
         <li>「통신비밀보호법」에 따른 접속 기록: 3개월</li>
         <li>업로드 이미지: 1항의 기간(72시간 / 30일)까지 보관한 뒤 삭제. 회원 탈퇴로 앞당겨 삭제하지 않으며, 수사기관 보존 요청 건은 요청 기간 동안 보존</li>
@@ -188,8 +188,8 @@ function En() {
 
       <h2>2. Retention</h2>
       <ul>
-        <li>Account data: until you close your account. To prevent misuse and to cooperate with law enforcement, your email address, account identifier and suspension records are kept for [1 year, to be confirmed] after closure, then deleted.</li>
-        <li>Request and credit records: [1 year, to be confirmed] from creation, then deleted. Closing your account does not shorten this.</li>
+        <li>Account data: until you close your account. To prevent misuse and to cooperate with law enforcement, your email address, account identifier and suspension records are kept for 1 year after closure, then deleted.</li>
+        <li>Request and credit records: 1 year from creation, then deleted. Closing your account does not shorten this.</li>
         <li>Payment records, once payments are introduced: as required by law (up to 5 years).</li>
         <li>Access logs: 3 months.</li>
         <li>Uploaded images: kept for the periods in section 1 (72 hours / 30 days), then deleted. Closing your account does not shorten this; images under a law enforcement preservation request are kept for the requested period.</li>

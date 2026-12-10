@@ -11,6 +11,7 @@ import { nearestRatio } from "@/lib/aspect";
 import { Select } from "@/components/select";
 import { ImageDrop } from "./image-drop";
 import { ResultPanel, type Progress, type Result } from "./result-panel";
+import { SAMPLES } from "@/lib/showcase";
 
 type Props = {
   /** 탭으로 고를 수 있는 대상 모델 프로필 */
@@ -96,6 +97,26 @@ export function Generator({
   const router = useRouter();
 
   /** 모델 바꾸기: 입력값은 그대로, 길이·비율은 새 모델 범위로 맞춘다. 마지막 모델은 쿠키로 기억 (/generate가 그쪽으로 보냄) */
+  /** 미리 만들어 둔 샘플 결과를 보여준다 (AI 호출·크레딧·기록 없음) */
+  function showSample(id: string = profileId) {
+    const s = SAMPLES[id];
+    if (!s) return;
+    setSettings(null);
+    setLoadedNote(null);
+    setResult({
+      ok: true,
+      requestId: `sample:${id}`,
+      prompt: s.prompt,
+      negativePrompt: s.negativePrompt,
+      filled: {},
+      notices: [],
+      meta: { shot_type: "", viewpoint: "" },
+      timings: { totalMs: 0 },
+      loaded: true,
+      sample: { image: s.image, request: locale === "ko" ? s.request.ko : s.request.en },
+    });
+  }
+
   function switchModel(id: string, opts: { keepResult?: boolean } = {}) {
     const next = profiles.find((p) => p.profile === id);
     if (!next || id === profileId) return;
@@ -107,7 +128,10 @@ export function Generator({
     }
     if (next.start_end === false) setFrames("single");
     setProfileId(id);
-    if (!opts.keepResult) {
+    if (result?.ok && result.sample) {
+      // 샘플을 보던 중이면 바꾼 모델의 샘플로
+      showSample(id);
+    } else if (!opts.keepResult) {
       setResult(null);
       setSettings(null);
       setAutoFilled({});
@@ -281,7 +305,7 @@ export function Generator({
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative">
         {/* 새로 시작 · 기록 */}
         <div className="mb-5 flex items-center justify-between gap-3">
@@ -644,7 +668,14 @@ export function Generator({
           )}
         </div>
         {!file ? (
-          <p className="mt-2 text-xs text-faint">{t.needImage}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+            <p className="text-faint">{t.needImage}</p>
+            {SAMPLES[profileId] && !loading && (
+              <button onClick={() => showSample()} title={t.sampleHelp} className="text-muted underline decoration-border underline-offset-4 hover:text-text">
+                {t.sample}
+              </button>
+            )}
+          </div>
         ) : (
           startEnd && !fileEnd && <p className="mt-2 text-xs text-faint">{t.needEndImage}</p>
         )}

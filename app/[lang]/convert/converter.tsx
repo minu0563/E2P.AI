@@ -321,7 +321,7 @@ export function Converter({
   const emptiedNow = targetInfo?.emptied.filter((f) => !extras[f as ExtraKey]?.trim()) ?? [];
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative">
         {/* 원본 고르는 방법 · 새로 변환 · 변환 내역 (생성기 맨 윗줄과 같은 자리) */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

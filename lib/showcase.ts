@@ -37,3 +37,18 @@ overall_soundscape: The high-pitched roar of a powerful engine accelerating, the
 non_diegetic_music: N/A`,
   },
 ];
+
+/**
+ * 생성기 "샘플 결과 보기": 이미지를 올리기 전에 모델별 결과 모양을 미리 보여준다.
+ * AI를 부르지 않고 미리 만들어 둔 결과만 보여준다 (크레딧·기록 없음). 이미지·요청은 SHOWCASE[0]과 같다.
+ * H3는 메인 쇼케이스 프롬프트, Wan 2.2는 같은 요청을 Wan 형식(assembleWan)으로 조립한 것.
+ */
+export const SAMPLES: Record<string, { image: string; request: { ko: string; en: string }; prompt: string; negativePrompt?: string }> = {
+  "minimax-h3-i2v": { image: SHOWCASE[0].image!, request: SHOWCASE[0].request, prompt: SHOWCASE[0].prompt },
+  "wan22-i2v": {
+    image: SHOWCASE[0].image!,
+    request: SHOWCASE[0].request,
+    prompt: "The black sports car accelerates along the curved coastal road toward the camera. It swerves slightly through the bend and passes extremely close to the lens in a rush of motion. It speeds away into the distance toward the horizon, leaving a faint trail of dust. The camera stays low at the roadside, then pans to follow the car as it rushes past.",
+    negativePrompt: "oversaturated colors, overexposed, static frame, blurry details, subtitles, text overlay, worst quality, low quality, JPEG artifacts, deformed, extra fingers, poorly drawn hands, poorly drawn face, malformed limbs, fused fingers, frozen motion, cluttered background, three legs, crowded background, walking backwards, camera shake, jitter, background changing, warping background",
+  },
+};

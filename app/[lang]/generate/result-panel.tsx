@@ -22,6 +22,8 @@ export type Result =
       debug?: string[];
       /** 기록에서 불러온 결과 */
       loaded?: boolean;
+      /** 미리 만들어 둔 샘플 (AI 호출·기록 없음): 복사만 되고 다시 생성·변환·평가는 숨긴다 */
+      sample?: { image: string; request: string };
     }
   | {
       ok: false;
@@ -154,6 +156,20 @@ export function ResultPanel({
                 </p>
               ))}
 
+            {result.sample && (
+              <div className="flex gap-3 border-l-2 border-border bg-bg p-3 text-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 작은 미리보기 */}
+                <img src={result.sample.image} alt="" className="h-20 w-auto shrink-0 rounded object-cover" />
+                <div className="min-w-0">
+                  <p className="font-semibold">{t.sampleTitle}</p>
+                  <p className="mt-1 text-muted">
+                    {t.sampleRequest}: “{result.sample.request}”
+                  </p>
+                  <p className="mt-1 text-faint">{t.sampleNote}</p>
+                </div>
+              </div>
+            )}
+
             <pre className="max-h-[30rem] overflow-auto border-l-2 border-accent bg-bg p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
               {result.prompt}
             </pre>
@@ -163,19 +179,23 @@ export function ResultPanel({
                 onClick={async () => {
                   await navigator.clipboard.writeText(result.prompt);
                   setCopied(true);
-                  sendCopied(result.requestId);
+                  if (!result.sample) sendCopied(result.requestId);
                 }}
                 className="btn btn-primary"
               >
                 {copied ? t.copied : t.copy}
               </button>
-              <button onClick={onRegenerate} disabled={!canRegenerate} className="btn btn-ghost disabled:opacity-40">
-                {t.regenerate}
-              </button>
-              {/* 변환기로 이동만 한다 (변환은 그 화면에서 버튼을 눌러야 실행) */}
-              <Link href={`/convert?source=${encodeURIComponent(result.requestId)}`} className="btn btn-ghost">
-                {t.convert}
-              </Link>
+              {!result.sample && (
+                <>
+                  <button onClick={onRegenerate} disabled={!canRegenerate} className="btn btn-ghost disabled:opacity-40">
+                    {t.regenerate}
+                  </button>
+                  {/* 변환기로 이동만 한다 (변환은 그 화면에서 버튼을 눌러야 실행) */}
+                  <Link href={`/convert?source=${encodeURIComponent(result.requestId)}`} className="btn btn-ghost">
+                    {t.convert}
+                  </Link>
+                </>
+              )}
               {!result.loaded && (
                 <button
                   onClick={() => !rated && setFeedbackOpen(true)}
@@ -208,7 +228,7 @@ export function ResultPanel({
               </div>
             )}
 
-            {settings && (
+            {settings && !result.sample && (
               <p className="text-xs text-muted">
                 {t.settings}: {fmt(t.seconds, { n: settings.duration })}
                 {settings.fps && ` · ${fmt(t.frames, { n: settings.duration * settings.fps + 1, fps: settings.fps })}`}

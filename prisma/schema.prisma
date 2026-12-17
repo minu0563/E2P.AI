@@ -27,6 +27,7 @@ model User {
   policyAckAt      DateTime?
   createdAt  DateTime  @default(now())
   sessions   Session[]
+  extAuthCodes ExtAuthCode[]
   consents   Consent[]
   credits    CreditEntry[]
   logs       GenerationLog[]
@@ -40,10 +41,27 @@ model Session {
   userId    String
   tokenHash String   @unique
   expiresAt DateTime
+  /// 어디서 쓰는 세션인지: web(쿠키) | extension(크롬 익스텐션 Bearer 토큰)
+  client    String   @default("web")
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// 크롬 익스텐션 계정 연결용 일회용 코드 (PKCE). 연결 화면에서 만들고 /api/ext/token에서 한 번 쓰고 지운다. lib/ext-auth.ts
+model ExtAuthCode {
+  id        String   @id @default(cuid())
+  codeHash  String   @unique
+  userId    String
+  /// code_challenge = base64url(sha256(verifier))
+  challenge String
+  extId     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 // 약관 동의 시각·버전 기록

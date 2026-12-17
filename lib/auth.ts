@@ -48,12 +48,20 @@ export async function hasCurrentConsent(userId: string) {
   }));
 }
 
-export async function startSession(userId: string) {
+export type SessionClient = "web" | "extension";
+
+/** 세션 하나 만들기 (DB에는 해시만). web은 쿠키로, extension은 Bearer 토큰으로 쓴다 */
+export async function issueSessionToken(userId: string, client: SessionClient) {
   const token = newToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   await db.session.create({
-    data: { userId, tokenHash: hash(token), expiresAt },
+    data: { userId, tokenHash: hash(token), expiresAt, client },
   });
+  return { token, expiresAt };
+}
+
+export async function startSession(userId: string) {
+  const { token, expiresAt } = await issueSessionToken(userId, "web");
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -70,12 +78,19 @@ export async function hasSessionCookie() {
 
 export async function getCurrentUser() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  return token ? userFromToken(token, "web") : null;
+}
+
+/**
+ * 토큰으로 사용자 찾기. 세션 종류가 맞아야 한다 (익스텐션 토큰을 쿠키로, 웹 쿠키를 Bearer로 쓸 수 없다).
+ * 만료·정지·탈퇴면 null.
+ */
+async function userFromToken(token: string, client: SessionClient) {
   const session = await db.session.findUnique({
     where: { tokenHash: hash(token) },
     include: { user: true },
   });
-  if (!session || session.expiresAt < new Date()) return null;
+  if (!session || session.client !== client || session.expiresAt < new Date()) return null;
   if (session.user.suspendedAt) return null; // 정지된 계정 (관리자 화면에서 정지 시 세션도 지운다)
   if (session.user.withdrawnAt) return null; // 탈퇴한 계정 (탈퇴 시 세션도 지운다)
   return session.user;
@@ -93,6 +108,24 @@ async function clearSessionCookie() {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
   });
+}
+
+/** Authorization: Bearer <토큰> (크롬 익스텐션) */
+function bearer(request: Request) {
+  const m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(request.headers.get("authorization") ?? "");
+  return m?.[1] ?? null;
+}
+
+/** 익스텐션 요청의 사용자 (토큰이 없거나 틀리면 null) */
+export async function getBearerUser(request: Request) {
+  const token = bearer(request);
+  return token ? userFromToken(token, "extension") : null;
+}
+
+/** 익스텐션 연결 끊기: 그 토큰의 세션만 지운다 */
+export async function revokeBearer(request: Request) {
+  const token = bearer(request);
+  if (token) await db.session.deleteMany({ where: { tokenHash: hash(token), client: "extension" } });
 }
 
 export async function endSession() {

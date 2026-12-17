@@ -274,7 +274,7 @@ export default async function Wan22GuidePage() {
           ? "Wan 2.2 프롬프트 하나를 부분별로 나눠 봤습니다. 오른쪽 설명을 내려 가며 읽으면 그 부분이 강조됩니다."
           : "Here is one Wan 2.2 prompt, piece by piece. Scroll through the notes and the matching part lights up."}
       </p>
-      <PromptAnatomy parts={ANATOMY.map((a) => ({ text: a.text, title: a.title[locale], note: a.note[locale] }))} />
+      <PromptAnatomy parts={ANATOMY.map((a) => ({ text: a.text, title: a.title[locale], note: a.note[locale] }))} fullLabel={ko ? "전체 프롬프트 보기" : "Show the full prompt"} />
 
       <h2 id="write">{ko ? "직접 쓰는 법" : "Writing it yourself"}</h2>
       {ko ? (

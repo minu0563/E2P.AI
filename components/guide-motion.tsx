@@ -53,7 +53,7 @@ export function GuideToc({ title, items }: { title: string; items: { id: string;
  * 프롬프트 해부도: 왼쪽 프롬프트는 따라오고, 오른쪽 설명을 스크롤하면 해당 부분이 강조된다.
  * parts[i].text를 이어 붙인 것이 실제 프롬프트다(줄바꿈 포함).
  */
-export function PromptAnatomy({ parts }: { parts: { text: string; title: string; note: string }[] }) {
+export function PromptAnatomy({ parts, fullLabel }: { parts: { text: string; title: string; note: string }[]; /** 작은 화면에서 접힌 전체 프롬프트 제목 */ fullLabel: string }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
   useEffect(() => {
@@ -79,8 +79,18 @@ export function PromptAnatomy({ parts }: { parts: { text: string; title: string;
     };
   }, []);
   return (
-    <div className="not-prose my-8 grid gap-8 lg:grid-cols-[1fr_260px]">
-      <div className="lg:sticky lg:top-24 lg:self-start">
+    <div className="not-prose my-8 grid gap-6 lg:gap-8 lg:grid-cols-[1fr_260px]">
+      {/* 작은 화면: 따라오는 프롬프트 대신 설명마다 해당 줄을 붙이고, 전체는 접어 둔다 */}
+      <details className="group rounded-lg border border-border bg-surface lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">
+          {fullLabel}
+          <span className="font-mono text-xs text-muted transition group-open:rotate-180">▾</span>
+        </summary>
+        <pre className="border-t border-border p-4 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-muted">
+          {parts.map((p) => p.text).join("")}
+        </pre>
+      </details>
+      <div className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
         <pre className="rounded-lg border border-line bg-surface p-5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">
           {parts.map((p, i) => (
             <span
@@ -107,6 +117,9 @@ export function PromptAnatomy({ parts }: { parts: { text: string; title: string;
             <div className={`border-l-2 pl-4 transition-colors duration-500 ${i === active ? "border-accent" : "border-border"}`}>
               <p className="font-mono text-xs text-accent">0{i + 1}</p>
               <p className="mt-1 font-semibold text-text">{p.title}</p>
+              <pre className="mt-3 rounded-md border border-border bg-surface px-3 py-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-text lg:hidden">
+                {p.text.trim()}
+              </pre>
               <p className="mt-2 text-sm leading-relaxed text-muted">{p.note}</p>
             </div>
           </li>

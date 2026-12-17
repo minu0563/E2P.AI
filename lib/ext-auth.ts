@@ -6,9 +6,9 @@ import { issueSessionToken } from "@/lib/auth";
 /**
  * 크롬 익스텐션 계정 연결 (사람 검토 영역 — 인증).
  *
- * 1. 익스텐션이 chrome.identity.launchWebAuthFlow로 /ext/connect?ext=<ID>&challenge=…&state=… 를 연다
- * 2. 로그인한 사용자가 [연결]을 누르면 /api/ext/authorize가 일회용 코드를 만들고
- *    https://<ID>.chromiumapp.org/?code=…&state=… 로 돌려보낸다
+ * 1. 익스텐션이 일반 탭으로 /ext/connect?ext=<ID>&challenge=…&state=… 를 연다
+ * 2. 로그인한 사용자가 [연결]을 누르면 /api/ext/authorize가 일회용 코드를 만들고, 화면이 그 코드를
+ *    같은 탭의 익스텐션 content script에 넘긴다 (다른 익스텐션이 엿봐도 verifier가 없어 쓸 수 없다)
  * 3. 익스텐션이 /api/ext/token에 code + verifier를 보내면, sha256(verifier)가 challenge와 같을 때만
  *    세션(client="extension")을 하나 만들어 토큰을 준다. 코드는 한 번 쓰면 지운다.
  *
@@ -29,9 +29,6 @@ export function extensionIds(): string[] {
 }
 
 export const isAllowedExtension = (id: string | null | undefined): id is string => !!id && extensionIds().includes(id);
-
-/** 연결이 끝나면 돌아갈 주소 (크롬이 가로채서 익스텐션에 넘긴다) */
-export const extRedirectBase = (id: string) => `https://${id}.chromiumapp.org/`;
 
 export const isChallenge = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{43}$/.test(v);
 export const isState = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(v);

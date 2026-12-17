@@ -1,10 +1,11 @@
 import { getCurrentUser, hasCurrentConsent } from "@/lib/auth";
-import { createAuthCode, extRedirectBase, isAllowedExtension, isChallenge, isState } from "@/lib/ext-auth";
+import { createAuthCode, isAllowedExtension, isChallenge, isState } from "@/lib/ext-auth";
 import { forbidden, isSameOrigin } from "@/lib/security";
 
 /**
  * 익스텐션 연결 승인 (웹 연결 화면 /ext/connect 의 [연결] 버튼). 웹 쿠키 로그인 + 같은 사이트 요청만.
- * 일회용 코드를 만들어 익스텐션으로 돌아갈 주소를 돌려준다 (화면이 그 주소로 이동 → 크롬이 가로챔).
+ * 일회용 코드를 돌려준다 → 화면이 같은 탭의 익스텐션 content script에 넘기고, 익스텐션이 PKCE verifier와 함께 토큰으로 바꾼다.
+ * (코드가 새어도 verifier 없이는 쓸 수 없다. 2분, 한 번만)
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
@@ -15,8 +16,5 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, code: "INVALID_INPUT" }, { status: 400 });
   }
   const code = await createAuthCode(user.id, body.ext, body.challenge);
-  const url = new URL(extRedirectBase(body.ext));
-  url.searchParams.set("code", code);
-  url.searchParams.set("state", body.state);
-  return Response.json({ ok: true, redirect: url.toString() }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ok: true, code }, { headers: { "Cache-Control": "no-store" } });
 }

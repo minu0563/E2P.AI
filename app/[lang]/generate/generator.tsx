@@ -12,6 +12,7 @@ import { Select } from "@/components/select";
 import { ImageDrop } from "./image-drop";
 import { ResultPanel, type Progress, type Result } from "./result-panel";
 import { SAMPLES } from "@/lib/showcase";
+import { resizeForUpload } from "@/lib/client-image";
 
 type Props = {
   /** 탭으로 고를 수 있는 대상 모델 프로필 */
@@ -97,6 +98,22 @@ export function Generator({
   const router = useRouter();
 
   /** 모델 바꾸기: 입력값은 그대로, 길이·비율은 새 모델 범위로 맞춘다. 마지막 모델은 쿠키로 기억 (/generate가 그쪽으로 보냄) */
+  /** 시작(한 장) 이미지가 바뀌었을 때: 화면 비율 자동 선택 */
+  function pickStart(f: File | null) {
+    setFile(f);
+    setAutoFilled({});
+    if (!f) return setRatios((r) => ({ ...r, start: "" }));
+    createImageBitmap(f)
+      .then((b) => {
+        const r = nearestRatio(b.width, b.height, aspectRatios);
+        setRatios((x) => ({ ...x, start: r }));
+        // 화면 비율은 시작 이미지 기준
+        if (aspectAuto) setAspectRatio(r);
+        b.close();
+      })
+      .catch(() => {});
+  }
+
   /** 미리 만들어 둔 샘플 결과를 보여준다 (AI 호출·크레딧·기록 없음) */
   function showSample(id: string = profileId) {
     const s = SAMPLES[id];
@@ -218,6 +235,44 @@ export function Generator({
       })
       .catch(() => {});
     window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
+  }, []);
+
+  // 크롬 익스텐션의 "웹에서 이어서 하기": ?from=extension 일 때만 이미지·요청·모델을 받는다.
+  // 익스텐션의 e2pai.app 전용 스크립트가 같은 창에서 postMessage로 넘긴다 (다른 창·다른 출처는 무시).
+  // 받은 이미지는 직접 고른 이미지와 똑같이 형식·크기 확인 → 브라우저에서 줄이기(EXIF 제거)를 거친다.
+  // (주소에서 ?from=을 지운 뒤에도 기억: 개발 모드 StrictMode는 effect를 두 번 실행한다)
+  const fromExtension = useRef<boolean | null>(null);
+  useEffect(() => {
+    fromExtension.current ??= new URLSearchParams(window.location.search).get("from") === "extension";
+    if (!fromExtension.current) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    let done = false;
+    const onMessage = async (e: MessageEvent) => {
+      if (done || e.source !== window || e.origin !== window.location.origin) return;
+      const d = e.data as { source?: string; type?: string; image?: unknown; request?: unknown; profile?: unknown } | null;
+      if (d?.source !== "e2p-ext" || d.type !== "handoff") return;
+      done = true;
+      fromExtension.current = false; // 한 번만 받는다
+      window.postMessage({ source: "e2p-web", type: "handoff-ok" }, window.location.origin);
+      if (typeof d.profile === "string" && profiles.some((p) => p.profile === d.profile)) switchModel(d.profile);
+      if (typeof d.request === "string") {
+        setMode("natural");
+        setRequest(d.request.slice(0, limits.max_request_chars));
+      }
+      if (typeof d.image !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(d.image)) return;
+      try {
+        const blob = await (await fetch(d.image)).blob();
+        if (blob.size > limits.max_source_bytes) return;
+        const f = await resizeForUpload(new File([blob], "image", { type: blob.type }), limits.max_image_side);
+        pickStart(f);
+      } catch {
+        /* 못 읽는 이미지면 비워 둔다 (사용자가 다시 고르면 됨) */
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.postMessage({ source: "e2p-web", type: "handoff-ready" }, window.location.origin);
+    return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
   }, []);
 
@@ -397,20 +452,7 @@ export function Generator({
                 maxBytes={limits.max_source_bytes}
                 maxSide={limits.max_image_side}
                 t={t}
-                onChange={(f) => {
-                  setFile(f);
-                  setAutoFilled({});
-                  if (!f) return setRatios((r) => ({ ...r, start: "" }));
-                  createImageBitmap(f)
-                    .then((b) => {
-                      const r = nearestRatio(b.width, b.height, aspectRatios);
-                      setRatios((x) => ({ ...x, start: r }));
-                      // 화면 비율은 시작 이미지 기준
-                      if (aspectAuto) setAspectRatio(r);
-                      b.close();
-                    })
-                    .catch(() => {});
-                }}
+                onChange={pickStart}
               />
               {startEnd && (
                 <ImageDrop

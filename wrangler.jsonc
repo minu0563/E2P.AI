@@ -45,6 +45,8 @@
       "vars": {
         "TERMS_VERSION": "2026-11-17",
         "APP_URL": "https://e2pai.app",
+        // 계정 연결을 허용하는 크롬 익스텐션 ID(공개값, 쉼표로 여러 개). 지금은 개발용 키의 ID — 스토어 등록 뒤 스토어 ID를 추가 (lib/ext-auth.ts)
+        "EXTENSION_IDS": "lkckglokohfngiccjoidakgigclgiecg",
         // 검색 등록 확인 코드(공개값, <meta>로 나감)
         "GOOGLE_SITE_VERIFICATION": "Uh7ZHLdd0CmDsCytkdIkXV9JrZdg94ZAyWcct91d16E",
         // 운영 전용 Turnstile 위젯의 사이트 키(공개값). 비밀 키 TURNSTILE_SECRET은 Workers Secrets
@@ -72,6 +74,8 @@
       "vars": {
         "TERMS_VERSION": "2026-11-17",
         "APP_URL": "https://e2p-ai-staging.e2p.workers.dev",
+        // 계정 연결을 허용하는 크롬 익스텐션 ID(공개값, 쉼표로 여러 개). 지금은 개발용 키의 ID — 스토어 등록 뒤 스토어 ID를 추가 (lib/ext-auth.ts)
+        "EXTENSION_IDS": "lkckglokohfngiccjoidakgigclgiecg",
         // 봇 방지 사이트 키(공개값). 비밀 키 TURNSTILE_SECRET은 Workers Secrets
         "TURNSTILE_SITE_KEY": "0x4AAAAAAGNOnV5vMY-_gdl7",
         "INFERENCE_PROVIDER": "workers-ai",

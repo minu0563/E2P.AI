@@ -37,6 +37,7 @@ function Ko() {
           <tr><td>자동 수집</td><td>접속 기록, 세션 쿠키, 언어 설정 쿠키</td><td>로그인 유지, 보안, 언어 표시</td></tr>
           <tr><td>업로드 이미지</td><td>이용자가 올린 이미지(촬영 위치 등 메타데이터는 제거)</td><td>프롬프트 작성, 품질 점검, 문의 대응, 부정 이용 방지, 법령에 따른 대응</td></tr>
           <tr><td>이미지 판정 정보</td><td>이미지 종류, 인물 수, 연령 추정, 판정 근거 등 AI 판정 결과</td><td>안전 정책 적용, 판정 정확도 점검</td></tr>
+          <tr><td>크롬 익스텐션</td><td>계정 연결 토큰(서버에는 해시만 저장), 익스텐션에서 올린 이미지와 요청 문장</td><td>익스텐션에서 서비스 제공</td></tr>
         </tbody>
       </table>
       <p>
@@ -55,6 +56,14 @@ function Ko() {
         보관된 이미지는 권한을 받은 운영자만 제한된 시간의 열람 세션을 시작해 볼 수 있으며, 모든 열람과 내려받기는 기록됩니다. 같은 이미지로 반복된 정책
         우회 시도를 막기 위해 이미지에서 계산한 해시값(원본을 복원할 수 없는 값)을 최대 24시간 보관할 수 있습니다. 보관된 이미지는 AI 모델
         학습에 사용하지 않습니다.
+      </p>
+      <p>
+        <strong>크롬 익스텐션</strong>은 이용자가 사이드패널에 직접 올린 이미지와 입력한 요청만 서버로 보내며, 위 웹 서비스와 같은 기준으로
+        처리·보관합니다. 이용자가 보고 있는 웹페이지의 내용이나 방문 기록은 읽거나 수집하지 않습니다. {SITE.name} 사이트에서만 동작하는
+        스크립트가 있으며, 계정 연결과 ‘웹에서 이어서 하기’에만 씁니다. 연결 토큰과 모델 선택 등 설정은 이용자의 브라우저에만 저장되고,
+        ‘웹에서 이어서 하기’를 누르면 이미지와 요청을 브라우저 세션 저장소에 최대 2분 동안 두었다가 웹 화면에 넘긴 뒤 지웁니다. 익스텐션에서
+        연결을 끊으면 토큰은 브라우저와 서버에서 삭제됩니다. 익스텐션으로 받은 정보는 Chrome 웹 스토어 사용자 데이터 정책(제한적 사용 요건
+        포함)에 따라 서비스 제공 목적으로만 쓰며, 판매하거나 광고에 쓰지 않습니다.
       </p>
 
       <h2>2. 보유·이용 기간</h2>
@@ -164,6 +173,7 @@ function En() {
           <tr><td>Automatic</td><td>Access logs, session cookie, language cookie</td><td>Keeping you signed in, security, language</td></tr>
           <tr><td>Uploaded images</td><td>Images you upload (location and other metadata removed)</td><td>Writing prompts, quality checks, support, abuse prevention, legal compliance</td></tr>
           <tr><td>Image assessment</td><td>AI results such as image type, number of people, estimated age and reasons</td><td>Applying our safety policy, checking assessment accuracy</td></tr>
+          <tr><td>Chrome extension</td><td>Connection token (only a hash is stored on our servers), images and request text you submit in the extension</td><td>Providing the Service in the extension</td></tr>
         </tbody>
       </table>
       <p>
@@ -184,6 +194,17 @@ function En() {
         is logged. To stop repeated attempts to bypass our policy with the same image, we may keep a one-way hash of
         an image (which cannot be turned back into the image) for up to 24 hours. Stored images are never used to
         train AI models.
+      </p>
+      <p>
+        The <strong>Chrome extension</strong> sends only the image you add and the request you type in its side panel,
+        and we handle them the same way as on the website. It does not read or collect the content of pages you visit
+        or your browsing history. Its only script runs on the {SITE.name} site and is used solely to connect your
+        account and for “Continue on the web”. Your connection token and settings such as the chosen model stay in
+        your browser; when you use “Continue on the web”, the image and request are kept in browser session storage
+        for up to 2 minutes, handed to the website and then deleted. Disconnecting in the extension deletes the token
+        from your browser and our servers. Information received through the extension is used only to provide the
+        Service, in line with the Chrome Web Store User Data Policy, including the Limited Use requirements, and is
+        never sold or used for advertising.
       </p>
 
       <h2>2. Retention</h2>

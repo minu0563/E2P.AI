@@ -6,6 +6,7 @@ import { CREDIT_CONFIG, confirmConvert, getBalance, releaseCredits, settleBlocke
 import { db } from "@/lib/db";
 import { joinPrompt } from "@/lib/history";
 import { callLimits, getInferenceClient, models, type ChatRequest } from "@/lib/inference";
+import { isTimeout, unfinishedResult } from "@/lib/inference/unfinished";
 import { releaseSlot } from "@/lib/limits";
 import { assembleFromIR, isSafetyViolation, modelExtraInputs, planConvert, prepareIR, type ConvertExtras } from "@/lib/pipeline/convert";
 import { formatFor } from "@/lib/pipeline/formats";
@@ -110,7 +111,12 @@ export async function runConvert(j: ConvertJob): Promise<ConvertResult> {
   const stages: Record<string, unknown>[] = [];
   const inference = getInferenceClient();
   const chat = async (req: Omit<ChatRequest, "model">) => {
-    const r = await inference.chat({ think: callLimits.thinking, contextTokens: models.numCtx(), ...req, model: models.main() });
+    const full: ChatRequest = { think: callLimits.thinking, contextTokens: models.numCtx(), ...req, model: models.main() };
+    const r = await inference.chat(full).catch((e) => {
+      // 시간 초과: 이미 보낸 호출은 요금이 나갈 수 있으므로 추정치를 예산에 더한다
+      if (isTimeout(e)) addUsage(usage, unfinishedResult(inference.provider, full));
+      throw e;
+    });
     addUsage(usage, r);
     stages.push({ stage: "llm", outputTokens: r.usage.outputTokens, ...r.timings });
     return r;

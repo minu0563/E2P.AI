@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { safetyConfig } from "@/system/config";
 import { callLimits, getInferenceClient, models, type ChatRequest, type ChatResult } from "@/lib/inference";
+import { isTimeout, unfinishedResult } from "@/lib/inference/unfinished";
 import { FIELD_KEYS, type Pace, type Profile } from "@/lib/profile";
 import type { CameraPreset } from "@/lib/camera";
 import {
@@ -173,7 +174,14 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     chat: async (req: ChatRequest) => {
       if (input.signal?.aborted) throw cancelled();
       const call = inference.chat({ think: callLimits.thinking, ...req });
-      const r = input.signal ? await Promise.race([call, untilAbort(input.signal)]) : await call;
+      let r: ChatResult;
+      try {
+        r = input.signal ? await Promise.race([call, untilAbort(input.signal)]) : await call;
+      } catch (e) {
+        // 취소·시간 초과: 이미 보낸 호출은 요금이 나갈 수 있으므로 추정치를 예산에 더한다
+        if (input.signal?.aborted || isTimeout(e)) input.onUsage?.(unfinishedResult(inference.provider, req));
+        throw e;
+      }
       input.onUsage?.(r);
       if (r.finishReason === "length") stages.push({ stage: "truncated", model: r.model, outputTokens: r.usage.outputTokens });
       return r;

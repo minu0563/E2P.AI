@@ -5,6 +5,7 @@ import { grantSignupCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { isDisposableEmail } from "@/lib/disposable-email";
 import type { GoogleIdentity } from "@/lib/google";
+import { notifySignup } from "@/lib/signup-notice";
 
 // 운영(HTTPS)에서는 __Host- 접두사: Secure·Path=/·도메인 고정이 강제되어 하위 도메인에서 덮어쓸 수 없다
 const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-session" : "session";
@@ -39,6 +40,7 @@ export async function upsertGoogleUser(g: GoogleIdentity) {
     : await db.user.create({ data: { googleSub: g.sub, email: g.email, name: g.name, verifiedAt: new Date() } });
   // 멱등성 키(signup:userId)로 한 번만 지급
   await grantSignupCredits(user.id);
+  if (!existing) void notifySignup(user); // 운영자에게 메일 (탈퇴 뒤 다시 온 계정은 새 가입이 아니다)
   return user;
 }
 

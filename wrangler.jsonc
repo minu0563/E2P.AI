@@ -55,6 +55,8 @@
         "MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
       "ai": { "binding": "AI" },
+      // 운영자 알림 메일(새 가입). 확인된 Email Routing 주소로만 나간다. 받는 주소는 secret (platform/mail.ts)
+      "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["noreply@e2pai.app"] }],
       // 비공개 버킷(APAC), 수명 규칙: recent/ 3일, blocked/ 30일, quarantine/ 30일. 키는 secret IMAGE_KEY(스테이징과 다른 값)
       "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "e2p-images" }],
       "hyperdrive": [
@@ -82,6 +84,8 @@
         "MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
       "ai": { "binding": "AI" },
+      // 운영자 알림 메일(새 가입). 확인된 Email Routing 주소로만 나간다. 받는 주소는 secret (platform/mail.ts)
+      "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["noreply@e2pai.app"] }],
       // 업로드 이미지 암호화 보관 (비공개 버킷, 수명 규칙: recent/ 3일, blocked/ 30일, quarantine/ 30일). 키는 secret IMAGE_KEY
       "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "e2p-images-staging" }],
       "hyperdrive": [

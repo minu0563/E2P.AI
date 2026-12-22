@@ -24,6 +24,8 @@ export type Result =
       loaded?: boolean;
       /** 미리 만들어 둔 샘플 (AI 호출·기록 없음): 복사만 되고 다시 생성·변환·평가는 숨긴다 */
       sample?: { image: string; request: string };
+      /** 순화해 생성한 요청이 반복된 경우의 안내 */
+      abuseNotice?: "abuseWarn" | "abuseRestricted" | null;
     }
   | {
       ok: false;
@@ -155,6 +157,12 @@ export function ResultPanel({
                   {msg}
                 </p>
               ))}
+
+            {result.abuseNotice && (
+              <p role="alert" className="border-l-2 border-danger bg-danger-soft px-3 py-2 text-xs font-semibold text-danger">
+                {t[result.abuseNotice]}
+              </p>
+            )}
 
             {result.sample && (
               <div className="flex gap-3 border-l-2 border-border bg-bg p-3 text-xs">

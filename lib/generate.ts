@@ -48,6 +48,8 @@ async function writeLog(
   judgment: Judgment | null,
   prompt?: string,
   ir?: I2vIR,
+  /** 노골적 요청을 순화해 생성한 건 표시 (연속 차단 집계용, lib/abuse.ts) */
+  abuseCode?: string,
 ) {
   if (j.noRecord) return;
   const img = judgment?.image;
@@ -94,6 +96,7 @@ async function writeLog(
             personCentric: img?.person_centric ?? null,
             keywords: judgment.keywords,
             rule: judgment.rule,
+            ...(abuseCode && { abuseCode }),
             ...(j.imageEnd && {
               frames: "start_end",
               end: judgment.imageEnd
@@ -181,7 +184,7 @@ export async function runGeneration(
     let abuseNotice: AbuseNotice | null = null;
     if (result.ok) {
       await confirmCredits(j.userId, j.requestId);
-      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt), result.ir);
+      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt), result.ir, result.abuseCode);
       // 노골적 요청을 중화해 생성한 경우도 연속 차단 집계에 넣는다 (반복 시도 → 경고·일시 제한)
       if (result.abuseCode && !j.noRecord) {
         abuseNotice = await recordBlock(j.userId, result.abuseCode).catch((e) => {

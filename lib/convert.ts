@@ -155,7 +155,8 @@ export async function runConvert(j: ConvertJob): Promise<ConvertResult> {
         extras,
         ...(neutralized && { neutralized: true }),
       },
-      judgment,
+      // 노골적 요청을 순화해 변환한 건 표시 (연속 차단 집계용, lib/abuse.ts)
+      judgment: r.ok && abuseCode ? { ...judgment, abuseCode } : judgment,
     });
     const code = r.ok ? abuseCode : r.code;
     if (code && !j.noRecord) {

@@ -53,6 +53,21 @@ run("연속 차단 조치", async () => {
     expect(await db.adminLog.count({ where: { targetUserId: u, action: "auto_restrict" } })).toBe(1);
   });
 
+  it("노골적 요청을 순화해 생성한 건: 2번 경고, 3번 제한", async () => {
+    const u = await newUser();
+    const neutralized = () =>
+      db.generationLog.create({
+        data: { requestId: randomUUID(), userId: u, mode: "natural", profile: "p", requestText: "x", outcome: "ok", creditCost: 1, judgment: { abuseCode: "SEXUAL_REQUEST" } },
+      });
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      await neutralized();
+      out.push(await A.recordBlock(u, "SEXUAL_REQUEST"));
+    }
+    expect(out).toEqual([null, "abuseWarn", "abuseRestricted"]);
+    expect(A.isRestricted(await db.user.findUniqueOrThrow({ where: { id: u } }))).toBe(true);
+  });
+
   it("시간 창 밖의 차단은 세지 않는다", async () => {
     const u = await newUser();
     const old = new Date(Date.now() - (A.ABUSE.window_minutes + 5) * 60_000);

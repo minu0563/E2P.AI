@@ -40,6 +40,8 @@ type Converted = {
   durationChanged?: boolean;
   duration?: number;
   notices?: string[];
+  /** 순화해 변환한 요청이 반복된 경우의 안내 */
+  abuseNotice?: "abuseWarn" | "abuseRestricted" | null;
   /** 내역에서 연 결과 */
   saved?: boolean;
 };
@@ -295,6 +297,7 @@ export function Converter({
           duration: r.duration,
           durationChanged: r.durationChanged,
           notices: r.notices,
+          abuseNotice: r.abuseNotice,
         });
         // 새로고침하면 저장된 결과를 연다 (다시 변환하지 않는다)
         setUrl(paste ? null : sourceId, r.requestId);
@@ -571,6 +574,11 @@ export function Converter({
                 <span className="font-semibold text-text">{name(result.target)}</span>
                 {result.saved && result.createdAt && <span>{fmt(t.viewing, { date: fmtDate(result.createdAt, locale) })}</span>}
               </p>
+              {result.abuseNotice && (
+                <p role="alert" className="border-l-2 border-danger bg-danger-soft px-3 py-2 text-xs font-semibold text-danger">
+                  {tr[result.abuseNotice]}
+                </p>
+              )}
               {result.notices?.includes("neutralized") && (
                 <p className="border-l-2 border-warn bg-warn-soft px-3 py-2 text-xs text-warn">{tr.neutralized}</p>
               )}

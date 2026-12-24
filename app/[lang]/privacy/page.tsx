@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
+import guestConfig from "@/config/guest.json";
 import { getLocale } from "@/lib/i18n";
 import { LEGAL, SITE } from "@/lib/site";
 
@@ -18,7 +19,7 @@ export default async function PrivacyPage() {
 
 function Ko() {
   return (
-    <DocPage rails="right" title="개인정보처리방침" updated={LEGAL.effective}>
+    <DocPage rails="right" title="개인정보처리방침" updated={LEGAL.updated}>
       <p>
         {LEGAL.operator}(이하 ‘회사’)는 「개인정보 보호법」에 따라 {SITE.name} 이용자의 개인정보를 보호하고, 관련 고충을 신속하게
         처리하기 위해 다음과 같이 개인정보처리방침을 둡니다.
@@ -38,6 +39,7 @@ function Ko() {
           <tr><td>업로드 이미지</td><td>이용자가 올린 이미지(촬영 위치 등 메타데이터는 제거)</td><td>프롬프트 작성, 품질 점검, 문의 대응, 부정 이용 방지, 법령에 따른 대응</td></tr>
           <tr><td>이미지 판정 정보</td><td>이미지 종류, 인물 수, 연령 추정, 판정 근거 등 AI 판정 결과</td><td>안전 정책 적용, 판정 정확도 점검</td></tr>
           <tr><td>크롬 익스텐션</td><td>계정 연결 토큰(서버에는 해시만 저장), 익스텐션에서 올린 이미지와 요청 문장</td><td>익스텐션에서 서비스 제공</td></tr>
+          <tr><td>비로그인 체험</td><td>올린 이미지와 요청 문장, 처리 결과, 거절 사유 코드, 이미지 판정 정보, 동의한 약관 버전과 시각, IP 주소를 날마다 다르게 바꾼 해시값(원래 주소로 되돌릴 수 없음), 체험 쿠키</td><td>체험 제공, 하루 횟수 제한, 부정 이용 방지, 품질 개선</td></tr>
         </tbody>
       </table>
       <p>
@@ -74,6 +76,7 @@ function Ko() {
         <li>「통신비밀보호법」에 따른 접속 기록: 3개월</li>
         <li>업로드 이미지: 1항의 기간(72시간 / 30일)까지 보관한 뒤 삭제. 회원 탈퇴로 앞당겨 삭제하지 않으며, 수사기관 보존 요청 건은 요청 기간 동안 보존</li>
         <li>이미지 판정 정보: 요청 기록과 같은 기간</li>
+        <li>비로그인 체험: 요청 기록과 해시값은 1년, 이미지는 위 업로드 이미지와 같은 기간, 횟수 확인용 값은 최대 이틀, 체험 쿠키는 1일</li>
         <li>운영자 접근 기록(이미지 열람·내려받기 포함): 1년</li>
       </ul>
 
@@ -122,6 +125,8 @@ function Ko() {
       <h2>8. 쿠키</h2>
       <ul>
         <li>필수 쿠키: 로그인 유지를 위한 세션 쿠키와 언어 설정 쿠키를 사용합니다. 브라우저 설정에서 거부할 수 있으나, 이 경우 로그인이 필요한 기능을 이용할 수 없습니다.</li>
+        <li>체험 쿠키: 로그인 없이 체험할 때 하루 {guestConfig.per_visitor_daily}회 제한을 확인하려고 무작위 값을 1일 동안 저장합니다. 광고나 추적에는 쓰지 않습니다.</li>
+        <li>봇 확인: 로그인하거나 체험할 때 Cloudflare Turnstile이 사람인지 확인하기 위해 브라우저 정보와 IP 주소를 처리합니다.</li>
         <li>
           광고: 서비스는 가이드·자주 묻는 질문·이용약관 등 안내 문서 페이지와 생성기 화면 하단에 Google LLC의 애드센스 광고를 게재할 수 있습니다. 광고가 게재되는 페이지에서는 Google과
           그 파트너가 쿠키나 기기 식별자로 방문 기록 등 행태정보를 수집해 광고를 보여주거나 효과를 측정할 수 있습니다.
@@ -155,7 +160,7 @@ function Ko() {
 
 function En() {
   return (
-    <DocPage rails="right" title="Privacy Policy" updated={LEGAL.effective}>
+    <DocPage rails="right" title="Privacy Policy" updated={LEGAL.updated}>
       <p>
         This policy explains how {LEGAL.operatorEn} (“we”) handles personal information when you use {SITE.name}.
       </p>
@@ -174,6 +179,7 @@ function En() {
           <tr><td>Uploaded images</td><td>Images you upload (location and other metadata removed)</td><td>Writing prompts, quality checks, support, abuse prevention, legal compliance</td></tr>
           <tr><td>Image assessment</td><td>AI results such as image type, number of people, estimated age and reasons</td><td>Applying our safety policy, checking assessment accuracy</td></tr>
           <tr><td>Chrome extension</td><td>Connection token (only a hash is stored on our servers), images and request text you submit in the extension</td><td>Providing the Service in the extension</td></tr>
+          <tr><td>Trial without sign-in</td><td>Image and request text you submit, outcome, decline reason code, image assessment, accepted terms version and time, a hash of your IP address that changes every day (it cannot be turned back into the address), trial cookie</td><td>Providing the trial, daily limits, abuse prevention, quality</td></tr>
         </tbody>
       </table>
       <p>
@@ -215,6 +221,7 @@ function En() {
         <li>Access logs: 3 months.</li>
         <li>Uploaded images: kept for the periods in section 1 (72 hours / 30 days), then deleted. Closing your account does not shorten this; images under a law enforcement preservation request are kept for the requested period.</li>
         <li>Image assessment data: same as request records.</li>
+        <li>Trial without sign-in: records and the hash for 1 year, images for the same periods as other uploads, daily counters for up to 2 days, the trial cookie for 1 day.</li>
         <li>Staff access logs (including image views and downloads): 1 year.</li>
       </ul>
 
@@ -259,6 +266,8 @@ function En() {
       <h2>7. Cookies</h2>
       <ul>
         <li>Essential cookies: a session cookie to keep you signed in and a language cookie. You can block them in your browser, but then you cannot use features that need sign-in.</li>
+        <li>Trial cookie: a random value kept for 1 day to apply the limit of {guestConfig.per_visitor_daily} tries a day without sign-in. It is not used for ads or tracking.</li>
+        <li>Bot check: when you sign in or use the trial, Cloudflare Turnstile processes browser information and your IP address to check that you are human.</li>
         <li>
           Advertising: we may show Google AdSense ads (Google LLC) at the bottom of our information pages (guide, FAQ, terms and policies) and of the generator page. On those pages, Google and its partners may use
           cookies or device identifiers to show ads and measure their performance.

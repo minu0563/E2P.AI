@@ -20,6 +20,8 @@ export const LEGAL = {
   privacyOfficer: "E2P 운영자",
   privacyOfficerEn: "E2P operator",
   effective: "2026-11-17",
+  /** 이용약관·개인정보처리방침을 마지막으로 고친 날 (회원 재동의가 필요한 버전은 TERMS_VERSION) */
+  updated: "2026-12-24",
 };
 
 /** 라벨은 사전(dict.nav / dict.footer)의 키 */

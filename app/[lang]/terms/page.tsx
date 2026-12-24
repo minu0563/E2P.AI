@@ -4,6 +4,7 @@ import { LocaleLink } from "@/components/locale-link";
 import { AdSlot } from "@/components/ad-slot";
 import { DocPage } from "@/components/doc-page";
 import creditConfig from "@/config/credits.json";
+import guestConfig from "@/config/guest.json";
 import { getLocale } from "@/lib/i18n";
 import { LEGAL, SITE } from "@/lib/site";
 
@@ -20,7 +21,7 @@ export default async function TermsPage() {
 
 function Ko() {
   return (
-    <DocPage rails="right" title="이용약관" updated={LEGAL.effective}>
+    <DocPage rails="right" title="이용약관" updated={LEGAL.updated}>
       <h2>제1조 (목적)</h2>
       <p>
         이 약관은 {LEGAL.operator}(이하 ‘회사’)가 제공하는 {SITE.name}(이하 ‘서비스’)의 이용 조건과 절차, 회사와 이용자의
@@ -53,6 +54,14 @@ function Ko() {
         <li>이용자는 Google 계정으로 가입·로그인합니다. 회사는 비밀번호를 받거나 저장하지 않습니다.</li>
         <li>만 14세 미만은 가입할 수 없습니다.</li>
         <li>이용자는 계정을 다른 사람에게 양도·대여할 수 없으며, 계정 관리 책임은 이용자에게 있습니다.</li>
+        <li>
+          회사는 가입 없이 쓸 수 있는 <strong>비로그인 체험</strong>을 제공할 수 있습니다. 하루 전체 {guestConfig.daily_total}회(선착순), 한 사람 하루 {guestConfig.per_visitor_daily}회까지이며,
+          같은 네트워크를 여러 사람이 함께 쓰면 더 일찍 끝날 수 있습니다. 거절되거나 취소한 요청도 횟수에 포함됩니다.
+        </li>
+        <li>
+          비로그인 체험 이용자는 체험 전에 이 약관에 동의해야 하며, 제5조의 계정과 제6조의 크레딧에 관한 내용을 뺀 나머지 조항이 똑같이 적용됩니다. 만 14세 미만은 이용할 수
+          없습니다. 회사는 체험의 횟수를 바꾸거나 체험을 중단할 수 있습니다.
+        </li>
       </ul>
 
       <h2>제6조 (크레딧)</h2>
@@ -139,11 +148,11 @@ function Ko() {
 
 function En() {
   return (
-    <DocPage rails="right" title="Terms of Service" updated={LEGAL.effective}>
+    <DocPage rails="right" title="Terms of Service" updated={LEGAL.updated}>
       <h2>1. About these terms</h2>
       <p>
         These terms govern your use of {SITE.name} (the “Service”), operated by {LEGAL.operatorEn} (“we”, “us”). By
-        creating an account you agree to them.
+        creating an account or using the trial you agree to them.
       </p>
 
       <h2>2. What the Service does</h2>
@@ -165,6 +174,14 @@ function En() {
         <li>You sign in with a Google account. We never receive or store your password.</li>
         <li>You must be at least 14 years old (or the minimum age required in your country, if higher).</li>
         <li>You may not share or transfer your account and are responsible for activity on it.</li>
+        <li>
+          We may offer a <strong>trial without sign-in</strong>: up to {guestConfig.daily_total} tries a day in total (first come, first served) and {guestConfig.per_visitor_daily} per person a day.
+          People sharing one network may reach the limit sooner. Declined and cancelled requests count as a try.
+        </li>
+        <li>
+          Trial users must accept these terms before trying the Service. Everything in these terms except the parts on accounts and credits applies to them, including the minimum age. We may change the number of tries or end the
+          trial.
+        </li>
       </ul>
 
       <h2>5. Credits</h2>

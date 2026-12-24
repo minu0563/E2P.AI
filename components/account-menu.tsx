@@ -8,7 +8,7 @@ export async function AccountMenu({ t }: { t: Dictionary["account"] }) {
   const user = await getCurrentUser();
   if (!user) {
     return (
-      <Link href="/login" className="btn btn-primary px-3.5 py-1.5">
+      <Link href="/login" className="btn btn-primary px-2.5 py-1.5 text-[13px] sm:px-3.5 sm:text-sm">
         {t.login}
       </Link>
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { readStream } from "@/lib/read-stream";
 import { CAMERA_AMPLITUDES, CAMERA_MOTIONS, CAMERA_SPEEDS, type CameraAmplitude, type CameraMotion, type CameraSpeed } from "@/lib/camera";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -723,7 +724,7 @@ export function Generator({
         )}
       </section>
 
-      <ResultPanel result={result} loading={loading} elapsed={elapsed} progress={progress} onRegenerate={submit} canRegenerate={imagesReady} settings={settings} t={tr} />
+      <ResultPanel result={result} loading={loading} elapsed={elapsed} progress={progress} onRegenerate={submit} canRegenerate={imagesReady} settings={settings} target={{ id: profileId, name: t.models[profileId] ?? profile.label }} t={tr} />
       {ackOpen && (
         <PolicyAck
           t={t.ack}
@@ -932,30 +933,3 @@ export function Label({ children, note }: { children: React.ReactNode; note?: st
 
 /** 섹션: 연한 배경으로 구분 (입력칸은 bg-surface라 배경 위에서 또렷하게 보인다) */
 export const stepCls = "rounded-lg bg-surface-2 p-4 sm:p-5";
-
-/** NDJSON 스트림을 읽어 단계는 표시하고 마지막 결과를 돌려준다 */
-async function readStream(
-  body: ReadableStream<Uint8Array>,
-  onProgress: (p: Progress) => void,
-): Promise<Result | { ok: false; code: "CANCELLED" } | null> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "";
-  let result: Result | null = null;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let nl: number;
-    while ((nl = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, nl).trim();
-      buf = buf.slice(nl + 1);
-      if (!line) continue;
-      const msg = JSON.parse(line) as { type: "stage"; stage: "analyzing" | "writing" } | { type: "result"; result: Result };
-      if (msg.type === "stage") onProgress({ status: "active", stage: msg.stage });
-      else result = msg.result;
-    }
-  }
-  if (!result) throw new Error("stream ended without result");
-  return result;
-}

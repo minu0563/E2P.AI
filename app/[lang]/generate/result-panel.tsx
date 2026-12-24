@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import { fmt } from "@/lib/i18n/format";
+import { UseGuide } from "@/components/use-guide";
 import { FeedbackCard, feedbackSnoozed } from "./feedback-card";
 import type { FieldKey } from "@/lib/profile";
 
@@ -75,6 +76,7 @@ export function ResultPanel({
   onRegenerate,
   canRegenerate,
   settings,
+  target,
   t,
 }: {
   result: Result | null;
@@ -85,6 +87,8 @@ export function ResultPanel({
   canRegenerate: boolean;
   /** 생성할 때 고른 길이·비율 (H3에서 같게 맞추도록 안내) */
   settings?: { duration: number; aspectRatio: string; fps?: number } | null;
+  /** 결과의 대상 모델 (사용처 안내) */
+  target: { id: string; name: string };
   t: Dictionary["result"];
 }) {
   const [copied, setCopied] = useState(false);
@@ -243,6 +247,7 @@ export function ResultPanel({
                 {settings.aspectRatio && ` · ${settings.aspectRatio}`}
               </p>
             )}
+            <UseGuide key={target.id} profileId={target.id} model={target.name} t={t.useGuide} open={copied} />
             {!result.loaded && (
               <p className="font-mono text-[11px] text-faint">
                 {t.analyzed}: {t.shot[result.meta.shot_type] ?? "-"} · {t.view[result.meta.viewpoint] ?? "-"} ·{" "}

@@ -1,51 +1,8 @@
 "use client";
 
-import Script from "next/script";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Turnstile } from "@/components/turnstile";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
-
-type TurnstileApi = {
-  render(el: HTMLElement, opts: Record<string, unknown>): string;
-  remove(id: string): void;
-};
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
-/** 봇 방지(Cloudflare Turnstile) 위젯. 확인되면 onToken(값), 만료·오류면 onToken(null) */
-function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (v: string | null) => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [loaded, setLoaded] = useState(false);
-  const mount = useCallback(() => {
-    if (!box.current || !window.turnstile) return;
-    return window.turnstile.render(box.current, {
-      sitekey: siteKey,
-      action: "login",
-      callback: (v: string) => onToken(v),
-      "expired-callback": () => onToken(null),
-      "error-callback": () => onToken(null),
-    });
-  }, [siteKey, onToken]);
-  useEffect(() => {
-    if (!loaded) return;
-    const id = mount();
-    return () => {
-      if (id) window.turnstile?.remove(id);
-    };
-  }, [loaded, mount]);
-  return (
-    <>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive"
-        onReady={() => setLoaded(true)}
-      />
-      <div ref={box} className="flex min-h-[65px] justify-center" />
-    </>
-  );
-}
 
 export function GoogleButton({ next, t, siteKey }: { next?: string; t: Dictionary["login"]; siteKey?: string | null }) {
   // 사이트 키가 없으면(로컬 개발) 봇 방지 없이 진행
@@ -98,7 +55,7 @@ export function GoogleButton({ next, t, siteKey }: { next?: string; t: Dictionar
         </details>
       </div>
 
-      {siteKey && <Turnstile siteKey={siteKey} onToken={setToken} />}
+      {siteKey && <Turnstile siteKey={siteKey} action="login" onToken={setToken} className="min-h-[65px]" />}
 
       {/* Google 표준 버튼 모양: 흰 바탕 + 로고 */}
       <a

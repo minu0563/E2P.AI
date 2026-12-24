@@ -5,6 +5,13 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 import { HOME_META, homeJsonLd, pageMeta } from "@/lib/seo";
 import { MODELS, SHOWCASE } from "@/lib/showcase";
 import { SITE } from "@/lib/site";
+import appConfig from "@/config/app.json";
+import credits from "@/config/credits.json";
+import { hasSessionCookie } from "@/lib/auth";
+import { GUEST, guestTrialEnabled } from "@/lib/guest";
+import { MODEL_SLUGS } from "@/lib/profile";
+import { turnstileSiteKey } from "@/lib/turnstile";
+import { TrialCard } from "./trial-card";
 import { ScrollReveal, TypingDemo } from "./home-motion";
 import "./home.css";
 
@@ -60,6 +67,9 @@ export default async function Home() {
   const t = dict.home;
   const show = SHOWCASE[0];
   const request = show.request[locale];
+  // 로그인한 사람은 생성기를 쓰면 되므로 체험 대신 소개 애니메이션을 보여 준다. 봇 확인이 없으면 운영에서는 열지 않는다
+  const siteKey = turnstileSiteKey();
+  const trial = guestTrialEnabled() && (!!siteKey || process.env.NODE_ENV !== "production") && !(await hasSessionCookie());
   return (
     <main>
       <JsonLd data={homeJsonLd(locale)} />
@@ -67,8 +77,12 @@ export default async function Home() {
       <div aria-hidden className="home-progress" />
       {/* Hero */}
       <section className="home-glow">
-        <div className="mx-auto grid w-full max-w-6xl gap-14 px-4 pt-16 pb-20 md:pt-24 lg:grid-cols-[1fr_480px] lg:items-center">
-          <div>
+        <div
+          className={`mx-auto grid w-full max-w-6xl px-4 pb-20 lg:grid-cols-[minmax(0,1fr)_480px] ${
+            trial ? "gap-10 pt-12 md:pt-16 lg:items-start" : "gap-14 pt-16 md:pt-24 lg:items-center"
+          }`}
+        >
+          <div className={trial ? "lg:pt-16" : ""}>
             <p className="label home-rise">{t.badge}</p>
             <h1 className="home-rise mt-6 font-bold" style={delay(1)}>
               <span className="block text-xl tracking-tight text-accent sm:text-2xl">{SITE.name}</span>
@@ -95,9 +109,24 @@ export default async function Home() {
             </p>
           </div>
 
-          {/* 요청 한 줄 → 프롬프트 (타자 애니메이션) */}
+          {/* 로그인 없는 체험. 로그인했거나 꺼져 있으면 요청 한 줄 → 프롬프트 타자 애니메이션 */}
           <div className="home-rise" style={delay(2)}>
-            <TypingDemo request={t.demoRequest} prompt={SAMPLE} label={`${SITE.name} · MiniMax H3`} />
+            {trial ? (
+              <TrialCard
+                siteKey={siteKey}
+                models={Object.values(MODEL_SLUGS).map((id) => ({ id, name: dict.generator.models[id] ?? id }))}
+                limits={appConfig.limits}
+                total={GUEST.daily_total}
+                perDay={GUEST.per_visitor_daily}
+                credits={{ signup: credits.signup.amount, daily: credits.daily.amount }}
+                t={t.trial}
+                tr={dict.result}
+                te={dict.errors}
+                imageErrors={{ type: dict.generator.errType, size: dict.generator.errTooBig, read: dict.generator.errRead }}
+              />
+            ) : (
+              <TypingDemo request={t.demoRequest} prompt={SAMPLE} label={`${SITE.name} · MiniMax H3`} />
+            )}
           </div>
         </div>
       </section>

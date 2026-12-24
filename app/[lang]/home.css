@@ -227,3 +227,31 @@
     animation: none;
   }
 }
+
+/* 체험 카드: 사진을 읽는 동안 위아래로 훑는 선 */
+.trial-scan::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 34%;
+  border-bottom: 2px solid var(--accent);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 26%, transparent));
+  animation: trial-scan 2.2s ease-in-out infinite alternate;
+}
+@keyframes trial-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(194%);
+  }
+}
+.trial-in {
+  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trial-scan::after,
+  .trial-in {
+    animation: none;
+  }
+}

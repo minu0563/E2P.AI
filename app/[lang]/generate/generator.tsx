@@ -23,6 +23,8 @@ type Props = {
   /** 시작·끝 이미지 모드 (기능 스위치) */
   startEndEnabled: boolean;
   startEndCost: number;
+  /** 크레딧을 돌려받는 하루 취소 횟수 */
+  freeCancels: number;
   limits: { max_source_bytes: number; max_image_side: number; max_request_chars: number; max_field_chars: number };
   locale: string;
   t: Dictionary["generator"];
@@ -42,6 +44,7 @@ export function Generator({
   placeholderEnabled,
   startEndEnabled,
   startEndCost,
+  freeCancels,
   limits,
   locale,
   t,
@@ -92,7 +95,7 @@ export function Generator({
   // 첫 생성 전 이용약관·허용 정책 확인 창 (서버가 POLICY_ACK_REQUIRED로 알려 준다)
   const [ackOpen, setAckOpen] = useState(false);
 
-  /** 취소: 연결을 끊으면 서버가 남은 처리를 건너뛰고 크레딧을 반환한다 */
+  /** 취소: 연결을 끊으면 서버가 남은 처리를 건너뛴다. 크레딧은 하루 정해진 횟수까지만 반환 */
   function cancel() {
     abortRef.current?.abort();
   }
@@ -710,6 +713,7 @@ export function Generator({
             </button>
           )}
         </div>
+        {loading && <p className="mt-2 text-xs text-faint">{fmt(t.cancelNote, { n: freeCancels })}</p>}
         {!file ? (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
             <p className="text-faint">{t.needImage}</p>

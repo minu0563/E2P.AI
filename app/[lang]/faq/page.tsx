@@ -9,6 +9,7 @@ import { getLocale } from "@/lib/i18n";
 const { signup: SIGNUP, daily: DAILY } = creditConfig;
 const CONVERT = creditConfig.cost.convert;
 const FREE_BLOCKS = creditConfig.block_fee.free_per_day;
+const FREE_CANCELS = creditConfig.cancel_fee.free_per_day;
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMeta("/faq", {
@@ -21,7 +22,7 @@ const KO = [
   { q: "이미지나 영상을 만들어 주나요?", a: "아니요. E2P는 프롬프트 텍스트만 만듭니다. 결과를 복사해 ComfyUI 등 사용하는 도구에 붙여 넣어 영상을 만드세요." },
   { q: "올린 이미지는 저장되나요?", a: "품질 점검, 문의 대응, 부정 이용 방지를 위해 정해진 기간만 암호화해 보관하고, 기간이 지나면 자동으로 삭제합니다. 모든 이미지는 72시간, 정책 위반으로 처리되지 않은 이미지는 30일입니다. 촬영 위치 등 메타데이터는 지운 뒤 보관하며, AI 학습에는 쓰지 않습니다. 요청 문장과 처리 결과도 서비스 운영과 남용 방지를 위해 기록합니다. 자세한 내용은 개인정보처리방침을 확인해 주세요." },
   { q: "제 사진이 동의 없이 올라간 것 같아요.", a: "회원이 아니어도 문의 이메일로 삭제를 요청할 수 있습니다. 확인 후 지체 없이 삭제합니다." },
-  { q: "크레딧은 어떻게 쓰이나요?", a: `프롬프트를 한 번 성공적으로 만들 때 1크레딧이 차감됩니다. 오류로 실패한 요청은 차감되지 않습니다. 거절된 요청은 하루 ${FREE_BLOCKS}번까지 차감되지 않고, 그 뒤로 요청 내용 때문에 거절되면 크레딧이 차감됩니다(이미지 판정으로 거절된 경우는 항상 차감되지 않음). 지금은 유료 판매 없이 무료로만 운영합니다. 처음 가입하면 ${SIGNUP.amount}크레딧(${SIGNUP.expires_days}일 유효), 매일 ${DAILY.amount}크레딧을 드립니다. 매일 드리는 크레딧은 그날 한국 시간 자정에 사라지고 쌓이지 않습니다.` },
+  { q: "크레딧은 어떻게 쓰이나요?", a: `프롬프트를 한 번 성공적으로 만들 때 1크레딧이 차감됩니다. 오류로 실패한 요청은 차감되지 않습니다. 생성 중 취소하면 하루 ${FREE_CANCELS}번까지는 차감되지 않고, 그 뒤로는 차감됩니다. 거절된 요청은 하루 ${FREE_BLOCKS}번까지 차감되지 않고, 그 뒤로 요청 내용 때문에 거절되면 크레딧이 차감됩니다(이미지 판정으로 거절된 경우는 항상 차감되지 않음). 지금은 유료 판매 없이 무료로만 운영합니다. 처음 가입하면 ${SIGNUP.amount}크레딧(${SIGNUP.expires_days}일 유효), 매일 ${DAILY.amount}크레딧을 드립니다. 매일 드리는 크레딧은 그날 한국 시간 자정에 사라지고 쌓이지 않습니다.` },
   { q: "로그인하지 않아도 쓸 수 있나요?", a: `네. 메인 화면에서 한 사람 하루 ${guestConfig.per_visitor_daily}번까지 만들어 볼 수 있습니다. 하루 전체 ${guestConfig.daily_total}회 선착순이고 한국 시간 자정에 다시 열립니다. 거절되거나 취소한 요청도 1회로 셉니다. 카메라·대사·길이 선택, 변환기, 기록은 로그인해야 쓸 수 있습니다.` },
   { q: "만든 프롬프트는 어디에 쓰나요?", a: "MiniMax H3나 Wan 2.2로 영상을 만드는 도구에 붙여 넣습니다. H3는 MiniMax 공식 웹인 Hailuo AI, Wan 2.2는 fal.ai나 ComfyUI 등에서 쓸 수 있습니다. 여기에 올린 것과 같은 사진을 첫 장면으로 넣고 프롬프트를 붙여 넣으세요. 영상 생성 요금은 각 도구의 정책을 따릅니다." },
   { q: "어떤 모델용 프롬프트인가요?", a: "현재는 MiniMax H3와 Wan 2.2 이미지→영상 모델을 지원합니다. 다른 모델과 모드는 차례로 추가할 예정입니다." },
@@ -37,7 +38,7 @@ const EN = [
   { q: "Do you generate images or videos?", a: "No. E2P only writes prompt text. Copy the result into the tool you use, such as ComfyUI, to make the video." },
   { q: "Are my images stored?", a: "Yes, for a limited time only. To check quality, handle support requests and prevent abuse, we keep images encrypted and delete them automatically: all images after 72 hours, images declined under our policy after 30 days. Location and other metadata are removed first, and images are never used to train AI models. We also record the request text and outcome to run the Service and prevent abuse. See the Privacy Policy for details." },
   { q: "I think a photo of me was uploaded without my consent.", a: "You can ask us to delete it by email, even if you are not a user. We will delete it without delay after checking." },
-  { q: "How do credits work?", a: `Each successful prompt uses 1 credit. Failed requests are free. Declined requests are free up to ${FREE_BLOCKS} times a day; after that, requests declined because of their content use a credit (requests declined because of the image are always free). The service is currently free only, with no paid plans. New accounts get ${SIGNUP.amount} credits (valid for ${SIGNUP.expires_days} days), plus ${DAILY.amount} credits every day. Daily credits expire at midnight Korea time and do not add up.` },
+  { q: "How do credits work?", a: `Each successful prompt uses 1 credit. Failed requests are free. Your first ${FREE_CANCELS} cancellations a day are free; after that, cancelling uses the credit. Declined requests are free up to ${FREE_BLOCKS} times a day; after that, requests declined because of their content use a credit (requests declined because of the image are always free). The service is currently free only, with no paid plans. New accounts get ${SIGNUP.amount} credits (valid for ${SIGNUP.expires_days} days), plus ${DAILY.amount} credits every day. Daily credits expire at midnight Korea time and do not add up.` },
   { q: "Can I use it without signing in?", a: `Yes. On the home page each person can make up to ${guestConfig.per_visitor_daily} prompts a day. There are ${guestConfig.daily_total} tries a day in total, first come, first served, reset at midnight Korea time. Declined and cancelled requests count as a try. Camera, dialogue and length settings, the converter and history need sign-in.` },
   { q: "Where do I use the prompt?", a: "Paste it into a tool that makes videos with MiniMax H3 or Wan 2.2. For H3 you can use Hailuo AI, MiniMax's official web app; for Wan 2.2, tools such as fal.ai or ComfyUI. Add the same image you used here as the first frame, then paste the prompt. Video generation is priced by each tool." },
   { q: "Which model are the prompts for?", a: "Currently the MiniMax H3 and Wan 2.2 image-to-video models. More models and modes are coming." },

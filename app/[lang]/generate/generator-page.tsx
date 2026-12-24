@@ -26,6 +26,7 @@ export async function GeneratorPage({ model }: { model: ModelSlug }) {
         placeholderEnabled={appConfig.features.placeholder_mode}
         startEndEnabled={appConfig.features.start_end_frames}
         startEndCost={creditsConfig.cost.start_end}
+        freeCancels={creditsConfig.cancel_fee.free_per_day}
         limits={appConfig.limits}
         locale={await getLocale()}
         outcomes={t.me.outcomes}

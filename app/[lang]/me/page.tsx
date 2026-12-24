@@ -55,15 +55,15 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
     }),
     // 최근 요청 (성공은 다시 열기, 모두 문의 가능)
     db.generationLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),
-    // 차단으로 차감된 요청 (사용 내역에 "차단 차감"으로 표시)
+    // 차단·취소로 차감된 요청 (사용 내역에 "차단 차감"·"취소 차감"으로 표시)
     db.creditEntry.findMany({
-      where: { userId: user.id, kind: "confirm", note: { startsWith: "block_fee:" } },
-      select: { requestId: true },
+      where: { userId: user.id, kind: "confirm", OR: [{ note: { startsWith: "block_fee:" } }, { note: "cancel_fee" }] },
+      select: { requestId: true, note: true },
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
   ]);
-  const feeIds = new Set(fees.map((f) => f.requestId));
+  const feeLabels = new Map(fees.map((f) => [f.requestId, f.note === "cancel_fee" ? t.kinds.cancelFee : t.kinds.blockFee]));
 
   // 크레딧 내역: 요청별로 예약·반환을 합쳐 실제로 바뀐 것만 보여준다 (반환되어 0이 된 요청은 숨김)
   type Row = { id: string; label: string; creditType: (typeof entries)[number]["creditType"]; amount: number; at: Date; expiresAt: Date | null };
@@ -81,7 +81,7 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
     } else {
       const row: Row = {
         id: e.requestId,
-        label: feeIds.has(e.requestId) ? t.kinds.blockFee : t.kinds.reserve,
+        label: feeLabels.get(e.requestId) ?? t.kinds.reserve,
         creditType: e.creditType,
         amount: e.amount,
         at: e.createdAt,

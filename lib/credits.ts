@@ -3,6 +3,8 @@
  * - 추가만 하는 거래 내역. 잔액은 내역에서 계산.
  * - 예약 → 성공 시 확정 / 실패·취소 시 반환. 사용자 행 잠금(FOR UPDATE)으로 원자적 처리(음수 잔액 금지).
  * - 차단: 하루 block_fee.free_per_day회까지 반환, 그 뒤(센 사유만)는 차감. 이미지 판정 차단·시스템 오류는 항상 반환.
+ * - 취소: 하루 cancel_fee.free_per_day회까지 반환, 그 뒤는 차감 (취소해도 이미 보낸 AI 호출은 비용이 나간다).
+ * - 차감 없이 끝난 요청이 하루 uncharged_daily_limit건이면 새 예약을 거절한다 (반환을 반복해 전체 AI 예산을 소진하는 것 방지).
  * - 확정·반환 없이 reservation_ttl_minutes가 지난 예약은 자동 반환.
  * - 멱등성 키로 같은 이벤트·요청의 중복 처리를 막는다.
  * - 서버에서만 실행.
@@ -25,6 +27,8 @@ export const CREDIT_CONFIG = creditConfig as {
   day_utc_offset_hours: number;
   reservation_ttl_minutes: number;
   block_fee: { free_per_day: number; counted_codes: string[] };
+  cancel_fee: { free_per_day: number };
+  uncharged_daily_limit: number;
 };
 
 /** 하루 시작 시각 (설정 시간대 기준 자정, 기본 한국) */
@@ -38,7 +42,8 @@ export function dayStart(now = new Date()) {
  * - "generate": 성공 확정
  * - "convert": 변환 성공 확정 (하루 생성 상한에 세지 않는다)
  * - "block:<CODE>": 차단, 반환 / "block_fee:<CODE>": 차단, 차감
- * - "error" | "cancel" | "stale": 반환
+ * - "cancel": 취소, 반환 / "cancel_fee": 취소, 차감
+ * - "error" | "stale": 반환
  */
 export type SettleReason =
   | { type: "generate" }
@@ -58,6 +63,27 @@ async function countedBlocksToday(tx: Tx, userId: string, now = new Date()) {
       createdAt: { gte: dayStart(now) },
     },
   });
+}
+
+/** 오늘 취소한 요청 수 (락 안에서 호출) */
+async function cancelsToday(tx: Tx, userId: string) {
+  return tx.creditEntry.count({
+    where: {
+      userId,
+      kind: { in: ["confirm", "release"] },
+      idempotencyKey: { startsWith: "settle:" },
+      note: { in: ["cancel", "cancel_fee"] },
+      createdAt: { gte: dayStart() },
+    },
+  });
+}
+
+/** 오늘 차감 없이 끝난 요청(취소·차단·오류·만료)이 상한에 닿았는지. 요청마다 settle: 항목은 하나뿐이다 (락 안에서 호출) */
+async function unchargedLimitReached(tx: Tx, userId: string) {
+  const n = await tx.creditEntry.count({
+    where: { userId, kind: "release", idempotencyKey: { startsWith: "settle:" }, createdAt: { gte: dayStart() } },
+  });
+  return n >= CREDIT_CONFIG.uncharged_daily_limit;
 }
 
 /** 같은 사용자의 원장 작업을 직렬화 (트랜잭션 종료 시 자동 해제) */
@@ -198,6 +224,8 @@ export async function reserveCredits(userId: string, requestId: string, cost = C
 
 /** 예약 본체 (lockUser 뒤, 같은 트랜잭션 안에서만 호출) */
 async function reserveLocked(tx: Tx, userId: string, requestId: string, cost: number): Promise<ReserveResult> {
+  if (await unchargedLimitReached(tx, userId)) return { ok: false, reason: "DAILY_LIMIT" };
+
   // 하루 상한은 성공한 생성만 센다 (차단 수수료 제외; note 없는 건 이전 기록)
   const today = await tx.creditEntry.count({
     where: {
@@ -278,6 +306,8 @@ export async function reserveConvert(userId: string, requestId: string, sourceRe
     await lockUser(tx, userId);
     const existing = await tx.creditEntry.findFirst({ where: { requestId, kind: "reserve" } });
     if (existing) return { ok: true, free: existing.grantId.startsWith("convert_free:") };
+    // 무료 변환도 AI를 부를 수 있으므로 같은 상한을 먼저 본다
+    if (await unchargedLimitReached(tx, userId)) return { ok: false, reason: "DAILY_LIMIT" };
     if (sourceRequestId && (await freeAvailableLocked(tx, userId, sourceRequestId))) {
       await tx.creditEntry.create({
         data: {
@@ -302,7 +332,7 @@ export async function reserveConvert(userId: string, requestId: string, sourceRe
 export type SettleResult = {
   /** 이번 요청을 정산했는지 (이미 정산됐으면 false) */
   settled: boolean;
-  /** 크레딧이 차감됐는지 (성공 또는 차단 수수료) */
+  /** 크레딧이 차감됐는지 (성공, 차단 수수료, 무료 횟수를 넘긴 취소) */
   charged: boolean;
   /** 차단 수수료로 차감됐는지 */
   blockFee: boolean;
@@ -310,7 +340,7 @@ export type SettleResult = {
   blockWarn: boolean;
 };
 
-/** 확정 또는 반환. 한 요청은 한 번만 정산된다. 차단은 오늘 센 차단 수에 따라 결정. */
+/** 확정 또는 반환. 한 요청은 한 번만 정산된다. 차단·취소는 오늘 센 횟수에 따라 결정. */
 async function settle(userId: string, requestId: string, reason: SettleReason): Promise<SettleResult> {
   return db.$transaction(async (tx) => {
     const none: SettleResult = { settled: false, charged: false, blockFee: false, blockWarn: false };
@@ -339,6 +369,11 @@ async function settle(userId: string, requestId: string, reason: SettleReason): 
           blockWarn = before + 1 === free;
         }
       }
+    }
+
+    if (reason.type === "cancel" && (await cancelsToday(tx, userId)) >= CREDIT_CONFIG.cancel_fee.free_per_day) {
+      confirm = true;
+      note = "cancel_fee";
     }
 
     if (confirm) {
@@ -383,7 +418,7 @@ export const confirmConvert = (userId: string, requestId: string) => settle(user
 /** 차단 → 오늘 센 차단 수에 따라 반환 또는 차감 */
 export const settleBlocked = (userId: string, requestId: string, code: string) =>
   settle(userId, requestId, { type: "block", code });
-/** 시스템 오류·취소 → 항상 반환 */
+/** 시스템 오류 → 항상 반환. 취소 → 하루 무료 횟수까지 반환, 그 뒤 차감 */
 export const releaseCredits = (userId: string, requestId: string, why: "error" | "cancel" = "error") =>
   settle(userId, requestId, { type: why });
 

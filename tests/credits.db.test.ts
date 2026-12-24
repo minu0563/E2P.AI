@@ -109,6 +109,42 @@ run("차단 크레딧·예약 정리 (DB)", async () => {
     expect(await bal()).toBe(start);
   });
 
+  it("취소는 하루 무료 횟수까지 반환, 그 뒤는 차감 (동시에 와도)", async () => {
+    const free = c.CREDIT_CONFIG.cancel_fee.free_per_day;
+    await db.creditEntry.updateMany({
+      where: { userId, kind: { in: ["confirm", "release"] } },
+      data: { createdAt: new Date(c.dayStart().getTime() - 3_600_000) },
+    });
+    const start = await bal();
+    const ids = Array.from({ length: free + 3 }, (_, i) => rid(`cancel${i}`));
+    for (const id of ids) await c.reserveCredits(userId, id, 2);
+    const rs = await Promise.all(ids.map((id) => c.releaseCredits(userId, id, "cancel")));
+    expect(rs.filter((r) => r.charged).length).toBe(3);
+    expect(rs.every((r) => !r.blockFee)).toBe(true);
+    expect(await bal()).toBe(start - 6);
+    // 시스템 오류는 취소 횟수와 상관없이 반환
+    await c.reserveCredits(userId, rid("err-after-cancel"));
+    expect(await c.releaseCredits(userId, rid("err-after-cancel"))).toMatchObject({ charged: false });
+  });
+
+  it("차감 없이 끝난 요청이 하루 상한에 닿으면 생성·변환을 거절, 다음 날 풀린다", async () => {
+    const shift = () =>
+      db.creditEntry.updateMany({
+        where: { userId, kind: { in: ["confirm", "release"] } },
+        data: { createdAt: new Date(c.dayStart().getTime() - 3_600_000) },
+      });
+    await shift();
+    for (let i = 0; i < c.CREDIT_CONFIG.uncharged_daily_limit; i++) {
+      expect(await c.reserveCredits(userId, rid(`free${i}`))).toEqual({ ok: true });
+      await c.settleBlocked(userId, rid(`free${i}`), "AGE_UNCERTAIN");
+    }
+    expect(await c.reserveCredits(userId, rid("over"))).toEqual({ ok: false, reason: "DAILY_LIMIT" });
+    expect(await c.reserveConvert(userId, rid("over-convert"), null)).toEqual({ ok: false, reason: "DAILY_LIMIT" });
+    await shift();
+    expect(await c.reserveCredits(userId, rid("tomorrow"))).toEqual({ ok: true });
+    await c.releaseCredits(userId, rid("tomorrow"));
+  });
+
   it("차단 수수료는 하루 성공 상한에 들어가지 않는다", async () => {
     const n = await db.creditEntry.count({
       where: { userId, kind: "confirm", OR: [{ note: null }, { note: "generate" }] },

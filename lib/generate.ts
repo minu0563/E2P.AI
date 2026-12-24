@@ -162,8 +162,9 @@ export async function runGeneration(
   const usage = emptyUsage();
   let judgment: Judgment | null = null;
   const cancelled = async (): Promise<GenerationResult> => {
-    if (!j.guest) await releaseCredits(j.userId, j.requestId, "cancel");
-    await writeLog(j, "cancel", null, 0, usage, judgment);
+    // 취소는 하루 무료 횟수까지 반환, 그 뒤는 차감 (lib/credits.ts)
+    const charged = j.guest ? false : (await releaseCredits(j.userId, j.requestId, "cancel")).charged;
+    await writeLog(j, "cancel", null, charged ? cost : 0, usage, judgment);
     return { ok: false, code: "CANCELLED", message: "cancelled" };
   };
   try {

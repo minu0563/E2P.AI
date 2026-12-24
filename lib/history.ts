@@ -18,6 +18,8 @@ export type HistoryInput = {
   dialogueMode?: "on_screen" | "voiceover";
   /** 이미지 장수: single = 한 장, start_end = 시작·끝 두 장 (이미지는 저장하지 않으므로 다시 불러오면 다시 올려야 함) */
   frames?: "single" | "start_end";
+  /** 로그인 없는 체험: 생성 전에 동의한 약관 버전 (동의 시각 = 기록 시각) */
+  guestConsent?: string;
 };
 
 export type HistoryItem = {

@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Cloudflare Turnstile (봇 방지). 로그인 시작 전에 확인한다 (인증 영역 — 사람 검토).
+ * Cloudflare Turnstile (봇 방지). 로그인 시작 전과 로그인 없는 체험(action "trial") 생성 전에 확인한다 (인증 영역 — 사람 검토).
  * - 사이트 키(TURNSTILE_SITE_KEY, 공개값)는 wrangler vars, 비밀 키(TURNSTILE_SECRET)는 Workers Secrets / .dev.vars.
  * - 둘 다 없으면 확인을 건너뛴다(로컬 개발). 사이트 키만 있고 비밀 키가 없으면 실패(fail-closed).
  * - 로컬에서 동작을 시험하려면 Cloudflare 공개 테스트 키(항상 통과)를 쓴다:
@@ -15,7 +15,7 @@ export function turnstileSiteKey(): string | null {
 
 export type TurnstileResult = "ok" | "skipped" | "failed";
 
-export async function verifyTurnstile(token: string | null, ip: string | null): Promise<TurnstileResult> {
+export async function verifyTurnstile(token: string | null, ip: string | null, action: "login" | "trial" = "login"): Promise<TurnstileResult> {
   const secret = process.env.TURNSTILE_SECRET;
   if (!secret && !turnstileSiteKey()) {
     console.warn("[turnstile] not configured; skipping");
@@ -27,7 +27,7 @@ export async function verifyTurnstile(token: string | null, ip: string | null): 
   try {
     const res = await fetch(VERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(8000) });
     const data = (await res.json()) as { success?: boolean; action?: string };
-    return data.success === true && (!data.action || data.action === "login") ? "ok" : "failed";
+    return data.success === true && (!data.action || data.action === action) ? "ok" : "failed";
   } catch (e) {
     console.error("[turnstile] verify error", String(e).slice(0, 200));
     return "failed";

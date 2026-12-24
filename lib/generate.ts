@@ -25,6 +25,8 @@ export type GenerationJob = {
   test?: { safetyShadow: boolean };
   /** 관리자 계정(ADMIN_EMAILS): 생성 기록·이미지를 DB·R2에 남기지 않는다 (관리 화면에 운영자 테스트가 섞이지 않게). 안전 검사·예산 집계는 같다 */
   noRecord?: boolean;
+  /** 로그인 없는 체험(userId = "unknown"): 크레딧·계정 제한을 쓰지 않고(횟수 제한은 lib/guest.ts), 동시 1건 자리는 방문자별로 */
+  guest?: { key: string; slotKey: string };
   profile: Profile;
   input: Omit<PipelineInput, "image" | "profile" | "requestId" | "onStage" | "isCancelled" | "safetyMode" | "onUsage" | "onJudgment">;
   image: PipelineInput["image"];
@@ -68,6 +70,7 @@ async function writeLog(
         prompt: prompt ?? null,
         ...(ir && { ir: ir as unknown as Prisma.InputJsonValue }),
         input: j.savedInput,
+        guestKey: j.guest?.key ?? null,
         model: usage.model,
         aiCalls: usage.calls,
         inputTokens: usage.inputTokens,
@@ -159,7 +162,7 @@ export async function runGeneration(
   const usage = emptyUsage();
   let judgment: Judgment | null = null;
   const cancelled = async (): Promise<GenerationResult> => {
-    await releaseCredits(j.userId, j.requestId, "cancel");
+    if (!j.guest) await releaseCredits(j.userId, j.requestId, "cancel");
     await writeLog(j, "cancel", null, 0, usage, judgment);
     return { ok: false, code: "CANCELLED", message: "cancelled" };
   };
@@ -183,28 +186,29 @@ export async function runGeneration(
     let creditNotice: "blockFee" | "blockWarn" | null = null;
     let abuseNotice: AbuseNotice | null = null;
     if (result.ok) {
-      await confirmCredits(j.userId, j.requestId);
-      await writeLog(j, "ok", null, j.test ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt), result.ir, result.abuseCode);
+      if (!j.guest) await confirmCredits(j.userId, j.requestId);
+      await writeLog(j, "ok", null, j.test || j.guest ? 0 : cost, usage, judgment, joinPrompt(result.prompt, result.negativePrompt), result.ir, result.abuseCode);
       // 노골적 요청을 중화해 생성한 경우도 연속 차단 집계에 넣는다 (반복 시도 → 경고·일시 제한)
-      if (result.abuseCode && !j.noRecord) {
+      if (result.abuseCode && !j.noRecord && !j.guest) {
         abuseNotice = await recordBlock(j.userId, result.abuseCode).catch((e) => {
           console.error("[abuse] record failed", String(e).slice(0, 200));
           return null;
         });
       }
     } else {
-      const s = await settleBlocked(j.userId, j.requestId, result.code);
+      const s = j.guest ? { blockFee: false, blockWarn: false } : await settleBlocked(j.userId, j.requestId, result.code);
       creditNotice = s.blockFee ? "blockFee" : s.blockWarn ? "blockWarn" : null;
       await writeLog(j, "block", result.code, s.blockFee ? cost : 0, usage, judgment);
       // 연속 차단 단계 조치 (기록을 남기지 않는 관리자 계정은 제외). 실패해도 결과에는 영향 없음
-      if (!j.noRecord) {
+      // 체험은 공용 사용자라 제외한다 — 한 명 때문에 모든 방문자가 제한되면 안 된다 (차단도 하루 횟수를 쓴다)
+      if (!j.noRecord && !j.guest) {
         abuseNotice = await recordBlock(j.userId, result.code).catch((e) => {
           console.error("[abuse] record failed", String(e).slice(0, 200));
           return null;
         });
       }
     }
-    const { total } = await getBalance(j.userId);
+    const total = j.guest ? undefined : (await getBalance(j.userId)).total;
     // abuseCode는 내부 집계용 → 응답에 넣지 않는다 (판정 라벨 비노출)
     // IR도 서버에만 둔다 (변환은 요청 ID로 저장된 IR을 찾아 쓴다)
     const { abuseCode: _abuse, ir: _ir, ...pub } = result.ok ? result : { ...result, abuseCode: undefined, ir: undefined };
@@ -213,12 +217,12 @@ export async function runGeneration(
     return { ...pub, balance: total, creditNotice, abuseNotice };
   } catch (e) {
     console.error("[generate] unexpected", String(e).slice(0, 300));
-    await releaseCredits(j.userId, j.requestId, "error").catch(() => {});
+    if (!j.guest) await releaseCredits(j.userId, j.requestId, "error").catch(() => {});
     await writeLog(j, "error", "SYSTEM_ERROR", 0, usage, judgment);
     return { ok: false, requestId: j.requestId, code: "SYSTEM_ERROR", message: BLOCK_MESSAGES.SYSTEM_ERROR };
   } finally {
     // 결과와 관계없이 쓴 만큼 예산에 더한다 (차단·오류·취소도 AI 비용은 나갔다)
     await recordUsage(usage).catch((e) => console.error("[budget] record failed", String(e).slice(0, 200)));
-    await releaseSlot(j.userId, j.requestId).catch(() => {});
+    await releaseSlot(j.guest?.slotKey ?? j.userId, j.requestId).catch(() => {});
   }
 }

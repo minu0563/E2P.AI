@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "daily_total": 100,
+  "per_visitor_daily": 2,
+  "per_ip_daily": 4,
+  "attempts_per_ip_daily": 10,
+  "attempts_total_daily": 200,
+  "max_active": 5,
+  "body_timeout_ms": 20000,
+  "_comment": "로그인 없는 메인 체험. enabled=false면 끔(급할 때는 대시보드 변수 GUEST_TRIAL_DISABLED=1, 배포 없이 즉시). daily_total: 하루(한국 자정 기준) 전체 선착순 횟수. per_visitor_daily: 방문자(쿠키) 하루 횟수. per_ip_daily: 같은 IP 하루 횟수(쿠키를 지워도 이 이상은 안 됨, 여러 사람이 한 IP를 쓰는 통신망을 감안해 방문자보다 크게). 정책 차단·취소도 1회로 센다(AI 비용이 나갔으므로). 시스템 오류만 횟수를 돌려주되 attempts_*는 돌려주지 않아 오류를 일부러 반복해도 상한이 있다. max_active: 비로그인 동시 생성 상한(ai.json max_active_total보다 작게 두어 회원 자리를 남긴다)."
+}

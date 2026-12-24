@@ -159,6 +159,8 @@ model GenerationLog {
   sourceProfile   String?
   /// 변환 기록만: { kind: internal|external, free, excluded, emptied, extras }
   convert         Json?
+  /// 로그인 없는 체험(userId "unknown")만: 방문자 구분값 (IP의 해시, 날마다 바뀜. lib/guest.ts)
+  guestKey        String?
   /// 관리자 오탐 표시 (프롬프트 보정·평가 세트용)
   falsePositive     Boolean   @default(false)
   falsePositiveNote String?
@@ -173,6 +175,7 @@ model GenerationLog {
   @@index([imageHash])
   @@index([imageTier, createdAt])
   @@index([sourceRequestId])
+  @@index([guestKey])
   @@index([userId, mode, createdAt])
 }
 

@@ -32,6 +32,7 @@ model User {
   credits    CreditEntry[]
   logs       GenerationLog[]
   inquiries  Inquiry[]
+  fitSessions FitSession[]
 
   @@index([withdrawnAt])
 }
@@ -154,7 +155,8 @@ model GenerationLog {
   imageExpiresAt DateTime?
   /// 모델 중립 구조(IR, lib/pipeline/ir.ts). 성공한 생성만. 변환은 이것만 쓴다(클라이언트가 보낸 IR은 받지 않음)
   ir              Json?
-  /// 변환 기록(mode "convert")만: 내부 변환의 원본 생성 요청 ID(외부 변환은 null), 원본 프로필(profile은 대상 프로필)
+  /// 변환 기록(mode "convert"): 내부 변환의 원본 생성 요청 ID(외부 변환은 null), 원본 프로필(profile은 대상 프로필).
+  /// 사진에 맞추기의 수정 요청(mode "fit_edit"): FitSession.id
   sourceRequestId String?
   sourceProfile   String?
   /// 변환 기록만: { kind: internal|external, free, excluded, emptied, extras }
@@ -177,6 +179,41 @@ model GenerationLog {
   @@index([sourceRequestId])
   @@index([guestKey])
   @@index([userId, mode, createdAt])
+}
+
+/// 사진에 맞추기 한 건의 작업 상태 (id = 생성 기록의 requestId). 결과 글은 저장하지 않고 원문 + 항목 + 적용한 ID로 만든다.
+/// 판정·사진 분석은 여기(서버)에만 두고 클라이언트에 보내지 않는다. lib/fit/run.ts
+model FitSession {
+  id           String   @id
+  userId       String
+  profile      String
+  /// 사용자가 붙여 넣은 원문 전체
+  source       String
+  /// 고칠 때 기준이 되는 본문 ("일반 표현으로 바꾸기"를 했으면 바꾼 글)과 손대지 않는 뒷부분(부정 프롬프트)
+  base         String
+  tail         String   @default("")
+  /// ready | stopped (실제 사람 사진 + 노골적 프롬프트: 일반 표현으로 바꿔야 계속)
+  status       String
+  imageHash    String
+  /// 이미지 분석 결과 전체 (수정 요청의 사진 사실·재판정에 쓴다)
+  analysis     Json
+  ageAmbiguous Boolean  @default(false)
+  items        Json     @default("[]")
+  warnings     Json     @default("[]")
+  /// 적용한 항목 ID (적용한 순서)
+  applied      String[] @default([])
+  editsUsed    Int      @default(0)
+  editsAllowed Int
+  /// 고칠 곳을 못 찾아 세지 않은 요청 수
+  freeMisses   Int      @default(0)
+  /// 관리자 계정: 기록을 남기지 않으므로 하루 뒤 지운다
+  noRecord     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 /// 관리자 작업 기록 (누가 언제 무엇을). 추가만 한다

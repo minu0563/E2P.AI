@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import type { HistoryInput, HistoryItem } from "@/lib/history";
+import { OTHER_MODES, type HistoryInput, type HistoryItem } from "@/lib/history";
 
 /** 내 생성 기록. ?id=요청ID 이면 한 건, 없으면 최근 30건 (본인 것, 성공한 것만) */
 export async function GET(request: Request) {
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const rows = await db.generationLog.findMany({
     // 성공한 생성만 (거절·오류·취소는 다시 열 이유가 없다)
     // 변환 기록은 변환기 내역(/api/convert/history)에서 본다
-    where: { userId: user.id, outcome: "ok", mode: { not: "convert" }, ...(id && { requestId: id }) },
+    where: { userId: user.id, outcome: "ok", mode: { notIn: OTHER_MODES }, ...(id && { requestId: id }) },
     orderBy: { createdAt: "desc" },
     take: id ? 1 : 30,
     select: { requestId: true, createdAt: true, outcome: true, requestText: true, prompt: true, input: true },

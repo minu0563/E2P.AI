@@ -4,7 +4,7 @@ import { recordBlock, type AbuseNotice } from "@/lib/abuse";
 import { addUsage, checkBudget, emptyUsage, recordUsage, type Usage } from "@/lib/ai-budget";
 import { CREDIT_CONFIG, confirmConvert, getBalance, releaseCredits, settleBlocked } from "@/lib/credits";
 import { db } from "@/lib/db";
-import { joinPrompt } from "@/lib/history";
+import { OTHER_MODES, joinPrompt } from "@/lib/history";
 import { callLimits, getInferenceClient, models, type ChatRequest } from "@/lib/inference";
 import { isTimeout, unfinishedResult } from "@/lib/inference/unfinished";
 import { releaseSlot } from "@/lib/limits";
@@ -91,7 +91,7 @@ export type ConvertResult =
 /** 저장된 원본 생성의 IR (본인 것, 성공한 생성, 변환 기록 제외). 없거나 깨졌으면 null */
 export async function loadSourceIR(userId: string, requestId: string) {
   const row = await db.generationLog.findFirst({
-    where: { userId, requestId, outcome: "ok", mode: { not: "convert" } },
+    where: { userId, requestId, outcome: "ok", mode: { notIn: OTHER_MODES } },
     select: { requestId: true, profile: true, ir: true, createdAt: true },
   });
   if (!row?.ir) return null;

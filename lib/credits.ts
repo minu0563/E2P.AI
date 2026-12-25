@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import creditConfig from "@/config/credits.json";
 import type { CreditType, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { OTHER_MODES } from "@/lib/history";
 import { cleanupExpiredLimits } from "@/lib/limits";
 
 type Tx = Prisma.TransactionClient;
@@ -23,7 +24,8 @@ export const CREDIT_CONFIG = creditConfig as {
   daily: { amount: number; credit_type: CreditType };
   monthly_promo_budget: number;
   daily_limit: number;
-  cost: { generate: number; start_end: number; convert: number };
+  cost: { generate: number; start_end: number; convert: number; fit: number; fit_extra: number };
+  fit: { edits_included: number; edits_extra: number; free_misses: number };
   day_utc_offset_hours: number;
   reservation_ttl_minutes: number;
   block_fee: { free_per_day: number; counted_codes: string[] };
@@ -41,6 +43,7 @@ export function dayStart(now = new Date()) {
  * 정산 항목(멱등성 키 settle:*)의 note 규칙
  * - "generate": 성공 확정
  * - "convert": 변환 성공 확정 (하루 생성 상한에 세지 않는다)
+ * - "fit": 사진에 맞추기 확정 / "fit_edits": 수정 요청 추가 구매 (둘 다 하루 생성 상한에 세지 않는다)
  * - "block:<CODE>": 차단, 반환 / "block_fee:<CODE>": 차단, 차감
  * - "cancel": 취소, 반환 / "cancel_fee": 취소, 차감
  * - "error" | "stale": 반환
@@ -48,6 +51,7 @@ export function dayStart(now = new Date()) {
 export type SettleReason =
   | { type: "generate" }
   | { type: "convert" }
+  | { type: "fit" }
   | { type: "block"; code: string }
   | { type: "error" | "cancel" | "stale" };
 
@@ -272,7 +276,7 @@ const FREE_GRANT = (sourceRequestId: string) => `convert_free:${sourceRequestId}
 
 async function freeAvailableLocked(tx: Tx, userId: string, sourceRequestId: string) {
   const latest = await tx.generationLog.findFirst({
-    where: { userId, outcome: "ok", mode: { not: "convert" } },
+    where: { userId, outcome: "ok", mode: { notIn: OTHER_MODES } },
     orderBy: { createdAt: "desc" },
     select: { requestId: true },
   });
@@ -352,7 +356,7 @@ async function settle(userId: string, requestId: string, reason: SettleReason): 
     });
     if (settled) return none;
 
-    let confirm = reason.type === "generate" || reason.type === "convert";
+    let confirm = reason.type === "generate" || reason.type === "convert" || reason.type === "fit";
     let note: string = reason.type;
     let blockFee = false;
     let blockWarn = false;
@@ -415,6 +419,8 @@ async function settle(userId: string, requestId: string, reason: SettleReason): 
 export const confirmCredits = (userId: string, requestId: string) => settle(userId, requestId, { type: "generate" });
 /** 변환 성공 → 확정 (무료 예약이면 무료 권리 사용) */
 export const confirmConvert = (userId: string, requestId: string) => settle(userId, requestId, { type: "convert" });
+/** 사진에 맞추기 성공 → 확정 (안 맞는 곳이 없어도 AI를 썼으므로 차감) */
+export const confirmFit = (userId: string, requestId: string) => settle(userId, requestId, { type: "fit" });
 /** 차단 → 오늘 센 차단 수에 따라 반환 또는 차감 */
 export const settleBlocked = (userId: string, requestId: string, code: string) =>
   settle(userId, requestId, { type: "block", code });
@@ -455,4 +461,40 @@ function sweepAllStale() {
   lastSweep = Date.now();
   releaseStaleReservations().catch((e) => console.error("[credits] stale sweep failed", String(e).slice(0, 200)));
   cleanupExpiredLimits().catch((e) => console.error("[credits] limit cleanup failed", String(e).slice(0, 200)));
+}
+
+export type BuyEditsResult = { ok: true; editsAllowed: number } | { ok: false; reason: "NO_CREDITS" | "DAILY_LIMIT" | "NOT_FOUND" };
+
+/**
+ * 사진에 맞추기: 수정 요청 추가 구매. 차감과 횟수 늘리기를 한 트랜잭션에서 한다 (한쪽만 되는 일이 없게).
+ * 기다릴 AI 호출이 없으므로 예약과 확정을 함께 남긴다. 같은 purchaseId로 다시 와도 한 번만 (멱등).
+ */
+export async function buyFitEdits(userId: string, sessionId: string, purchaseId: string): Promise<BuyEditsResult> {
+  await releaseStaleReservations(userId);
+  return db.$transaction(async (tx): Promise<BuyEditsResult> => {
+    await lockUser(tx, userId);
+    const s = await tx.fitSession.findFirst({ where: { id: sessionId, userId }, select: { editsAllowed: true } });
+    if (!s) return { ok: false, reason: "NOT_FOUND" };
+    const existing = await tx.creditEntry.findFirst({ where: { requestId: purchaseId } });
+    // 이미 처리한 구매면 횟수를 다시 늘리지 않고 지금 값을 돌려준다
+    if (existing) return { ok: true, editsAllowed: s.editsAllowed };
+    const r = await reserveLocked(tx, userId, purchaseId, CREDIT_CONFIG.cost.fit_extra);
+    if (!r.ok) return r;
+    const reserve = await tx.creditEntry.findFirstOrThrow({ where: { requestId: purchaseId, kind: "reserve" } });
+    await tx.creditEntry.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        kind: "confirm",
+        creditType: reserve.creditType,
+        amount: 0,
+        grantId: reserve.grantId,
+        requestId: purchaseId,
+        idempotencyKey: `settle:${purchaseId}`,
+        note: "fit_edits",
+      },
+    });
+    const u = await tx.fitSession.update({ where: { id: sessionId }, data: { editsAllowed: { increment: CREDIT_CONFIG.fit.edits_extra } }, select: { editsAllowed: true } });
+    return { ok: true, editsAllowed: u.editsAllowed };
+  });
 }

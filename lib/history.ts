@@ -1,6 +1,9 @@
 import type { FieldKey, Pace } from "@/lib/profile";
 import type { CameraPreset } from "@/lib/camera";
 
+/** 생성기가 아닌 기록 (변환기, 사진에 맞추기와 그 수정 요청) */
+export const OTHER_MODES = ["convert", "fit", "fit_edit"];
+
 /** 생성 당시 입력값 (GenerationLog.input). 클라이언트에서도 쓰는 타입 */
 export type HistoryInput = {
   /** 대상 모델 프로필 (예전 기록에는 없음 → H3) */

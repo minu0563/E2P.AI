@@ -7,6 +7,7 @@ import { cleanupExpiredLimits } from "@/lib/limits";
 /**
  * 보관 기간이 지난 기록 파기 (사람 검토 영역 — 개인정보 파기). 매일 한 번 정리 작업이 부른다(/api/cron/cleanup).
  * - 생성 기록·문의: 생성일로부터 record_days 지나면 삭제 (탈퇴 여부와 무관, 탈퇴로 앞당기지 않음)
+ * - 사진에 맞추기 작업 상태: 생성 기록과 같은 기간 (보존 중인 기록에 딸린 것은 남긴다). 기록을 남기지 않는 관리자 것은 하루
  * - 크레딧 내역: 지급분이 record_days 전에 만들어졌고 이미 만료된 것만, 그 지급분에 딸린 줄을 통째로 삭제 (잔액 계산이 깨지지 않게)
  * - 탈퇴 계정: 탈퇴 후 withdrawn_days 지나면 남은 기록과 함께 행 삭제
  * - 관리자 작업 기록·이미지 열람 세션: admin_log_days 지나면 삭제
@@ -19,6 +20,7 @@ const DAY = 86_400_000;
 export type PurgeResult = {
   logs: number;
   inquiries: number;
+  fitSessions: number;
   creditEntries: number;
   users: number;
   adminLogs: number;
@@ -42,6 +44,17 @@ export async function purgeExpired(now = new Date()): Promise<PurgeResult> {
   const oldInquiries = await db.inquiry.findMany({ where: { createdAt: { lt: recordCutoff } }, select: { id: true }, take: R.batch });
   const inquiries = (await db.inquiry.deleteMany({ where: { id: { in: oldInquiries.map((q) => q.id) } } })).count;
 
+  // 사진에 맞추기 작업 상태. 생성 기록(hold)이 남아 있으면 지우지 않는다
+  const oldFits = await db.fitSession.findMany({
+    where: { OR: [{ createdAt: { lt: recordCutoff } }, { noRecord: true, createdAt: { lt: new Date(now.getTime() - DAY) } }] },
+    select: { id: true },
+    take: R.batch,
+  });
+  const held = new Set(
+    (await db.generationLog.findMany({ where: { requestId: { in: oldFits.map((x) => x.id) }, imageTier: "hold" }, select: { requestId: true } })).map((x) => x.requestId),
+  );
+  const fitSessions = (await db.fitSession.deleteMany({ where: { id: { in: oldFits.map((x) => x.id).filter((id) => !held.has(id)) } } })).count;
+
   // 크레딧 내역: 오래되고 이미 만료된 지급분과 거기 딸린 줄 (유효기간 없는 지급분은 건드리지 않음)
   const creditEntries = await db.$executeRaw`
     DELETE FROM "CreditEntry" WHERE "grantId" IN (
@@ -62,6 +75,7 @@ export async function purgeExpired(now = new Date()): Promise<PurgeResult> {
       db.creditEntry.deleteMany({ where: { userId: id } }),
       db.inquiry.deleteMany({ where: { userId: id } }),
       db.generationLog.deleteMany({ where: { userId: id } }),
+      db.fitSession.deleteMany({ where: { userId: id } }),
       db.user.delete({ where: { id } }), // 세션·동의 기록은 함께 삭제(Cascade)
     ]);
     users++;
@@ -74,5 +88,5 @@ export async function purgeExpired(now = new Date()): Promise<PurgeResult> {
   const staleReservations = await releaseStaleReservations(undefined, now);
   await cleanupExpiredLimits();
 
-  return { logs, inquiries, creditEntries, users, adminLogs, viewSessions, staleReservations };
+  return { logs, inquiries, fitSessions, creditEntries, users, adminLogs, viewSessions, staleReservations };
 }

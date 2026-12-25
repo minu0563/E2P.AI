@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { dayStart, getBalance, grantDailyCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
+import { OTHER_MODES } from "@/lib/history";
 import { fmt, fmtDate, fmtNumber, getDictionary, getLocale, type Dictionary, type Locale } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,16 +46,17 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
   const [balance, consent, today, total, blocked, entries, logs, fees] = await Promise.all([
     getBalance(user.id),
     db.consent.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
-    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { not: "convert" }, createdAt: { gte: today0 } } }),
-    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { not: "convert" } } }),
+    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { notIn: OTHER_MODES }, createdAt: { gte: today0 } } }),
+    db.generationLog.count({ where: { userId: user.id, outcome: "ok", mode: { notIn: OTHER_MODES } } }),
     db.generationLog.count({ where: { userId: user.id, outcome: "block" } }),
     db.creditEntry.findMany({
       where: { userId: user.id, kind: { not: "confirm" } },
       orderBy: { createdAt: "desc" },
       take: 300,
     }),
+    // 사진에 맞추기의 수정 요청은 막힌 것만 (문의용). 나머지는 맞추기 한 줄에 들어 있다
     // 최근 요청 (성공은 다시 열기, 모두 문의 가능)
-    db.generationLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),
+    db.generationLog.findMany({ where: { userId: user.id, NOT: { mode: "fit_edit", outcome: { not: "block" } } }, orderBy: { createdAt: "desc" }, take: 10 }),
     // 차단·취소로 차감된 요청 (사용 내역에 "차단 차감"·"취소 차감"으로 표시)
     db.creditEntry.findMany({
       where: { userId: user.id, kind: "confirm", OR: [{ note: { startsWith: "block_fee:" } }, { note: "cancel_fee" }] },
@@ -173,7 +175,7 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
               {logs.map((l) => (
                 <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="block truncate">{l.mode === "convert" ? t.convertLabel : l.requestText || t.noRequestText}</span>
+                    <span className="block truncate">{l.mode === "convert" ? t.convertLabel : l.mode === "fit" ? t.fitLabel : l.requestText || t.noRequestText}</span>
                     <span className="font-mono text-[11px] text-faint">
                       {d(l.createdAt)} ·{" "}
                       <span className={l.outcome === "ok" ? "text-ok" : l.outcome === "block" ? "text-warn" : ""}>
@@ -182,10 +184,12 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
                     </span>
                   </span>
                   <span className="flex gap-3">
-                    {l.outcome === "ok" && l.input && (
+                    {l.outcome === "ok" && (l.input || l.mode === "fit") && (
                       <Link
                         href={
-                          l.mode === "convert"
+                          l.mode === "fit"
+                            ? `/fit?view=${l.requestId}`
+                            : l.mode === "convert"
                             ? `/convert?${l.sourceRequestId ? `source=${l.sourceRequestId}&` : ""}view=${l.requestId}`
                             : `/generate?load=${l.requestId}`
                         }

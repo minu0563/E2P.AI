@@ -52,9 +52,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <Link href={localePath(locale, "/")} aria-label={SITE.name} className="shrink-0">
               <Logo />
             </Link>
-            <nav className="flex gap-2 text-[13px] sm:gap-6 sm:text-sm">
+            <nav className="flex min-w-0 gap-2 overflow-x-auto text-[12px] [scrollbar-width:none] min-[400px]:text-[13px] sm:gap-6 sm:text-sm">
               {NAV.map((n) => (
-                <Link key={n.href} href={localePath(locale, n.href)} className="text-muted transition hover:text-text">
+                <Link key={n.href} href={localePath(locale, n.href)} className="whitespace-nowrap text-muted transition hover:text-text">
                   {t.nav[n.key]}
                 </Link>
               ))}

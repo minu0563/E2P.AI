@@ -10,14 +10,14 @@ import { getLocale } from "@/lib/i18n";
 const PATH = "/guide/minimax-h3";
 const META = {
   ko: {
-    title: "MiniMax H3 프롬프트 가이드",
+    title: "MiniMax H3 프롬프트 작성법과 예시",
     description:
-      "E2P.AI가 정리한 MiniMax H3 이미지→영상 프롬프트 작성법. 정렬 문장과 세 칸 형식, 시간 구간, 카메라, 소리·대사 쓰는 법과 실제 예시.",
+      "MiniMax H3 이미지→영상 프롬프트 작성법. 정렬 문장과 세 칸 형식, 시간 구간, 카메라, 소리·대사 쓰는 법과 실제 예시.",
   },
   en: {
-    title: "MiniMax H3 Prompt Guide",
+    title: "MiniMax H3 Prompt Guide with Examples",
     description:
-      "E2P.AI's guide to MiniMax H3 image-to-video prompts: the alignment line and three-field format, timed segments, camera, sound and dialogue, with real examples.",
+      "How to write MiniMax H3 image-to-video prompts: the alignment line and three-field format, timed segments, camera, sound and dialogue, with real examples.",
   },
 };
 

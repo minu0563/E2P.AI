@@ -87,9 +87,9 @@ export default async function Home() {
             <h1 className="home-rise mt-6 font-bold" style={delay(1)}>
               <span className="block text-xl tracking-tight text-accent sm:text-2xl">{SITE.name}</span>
               <span className="mt-2 block text-[3rem] leading-[0.98] tracking-[-0.045em] sm:text-[4.6rem]">
-                {t.title1}
+                {SITE.expansion.split(" ")[0]}{" "}
                 <br />
-                {t.title2.replace(/\.$/, "")}
+                {SITE.expansion.split(" ").slice(1).join(" ")}
                 <span className="text-accent">.</span>
               </span>
             </h1>
@@ -369,7 +369,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <p className="sr-only">{SITE.expansion}</p>
     </main>
   );
 }

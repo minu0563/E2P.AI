@@ -10,14 +10,14 @@ import { getLocale } from "@/lib/i18n";
 const PATH = "/guide/wan-2-2";
 const META = {
   ko: {
-    title: "Wan 2.2 프롬프트 가이드",
+    title: "Wan 2.2 프롬프트 작성법과 예시",
     description:
-      "E2P.AI가 정리한 Wan 2.2 이미지→영상(i2v) 프롬프트 작성법. 움직임과 카메라 중심의 짧은 한 단락, 동작 개수, 카메라 문법, 긍정문 제약, 부정 프롬프트와 실제 예시.",
+      "Wan 2.2 이미지→영상(i2v) 프롬프트 작성법. 움직임과 카메라 중심의 짧은 한 단락, 동작 개수, 카메라 문법, 긍정문 제약, 부정 프롬프트와 실제 예시.",
   },
   en: {
-    title: "Wan 2.2 Prompt Guide",
+    title: "Wan 2.2 Prompt Guide with Examples",
     description:
-      "E2P.AI's guide to Wan 2.2 image-to-video prompts: one short paragraph about motion and camera, how many actions fit, camera grammar, positive constraints, negative prompts and real examples.",
+      "How to write Wan 2.2 image-to-video prompts: one short paragraph about motion and camera, how many actions fit, camera grammar, positive constraints, negative prompts and real examples.",
   },
 };
 

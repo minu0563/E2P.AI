@@ -9,12 +9,12 @@ import { Fitter } from "./fitter";
 
 const META = {
   ko: {
-    title: "영상 프롬프트 편집기 (MiniMax H3 · Wan 2.2)",
-    description: "가지고 있는 영상 프롬프트와 사진을 넣으면 사진과 안 맞는 옷·배경·조명을 찾아 밑줄로 보여 줍니다. 원하는 부분만 고치고, 카메라나 동작은 한 줄로 요청해 바꿉니다.",
+    title: "AI 영상 프롬프트 편집기: 사진에 맞게 수정",
+    description: "영상 프롬프트에서 사진과 안 맞는 옷·배경·조명을 찾아 고칩니다. 카메라나 동작도 한 줄 요청으로 바꾸거나 추가하세요. MiniMax H3·Wan 2.2 지원.",
   },
   en: {
-    title: "Video Prompt Editor (MiniMax H3 · Wan 2.2)",
-    description: "Add a photo and a video prompt you already have. E2P.AI underlines the clothes, background and lighting that don't match the photo, so you change only what you want.",
+    title: "AI Video Prompt Editor: Match Your Photo",
+    description: "Find and fix the clothes, background and lighting in your video prompt that don't match your photo. Change or add camera and motion with a one-line request. For MiniMax H3 and Wan 2.2.",
   },
 };
 

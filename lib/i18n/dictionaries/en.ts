@@ -18,9 +18,7 @@ const en: Dictionary = {
   },
   account: { login: "Sign in", logout: "Sign out", credits: "Credits", myAccount: "My account" },
   home: {
-    badge: "E2P.AI · Everything to Prompt",
-    title1: "Turn anything",
-    title2: "into a prompt.",
+    badge: "Image to video prompt generator",
     lead: "E2P.AI is a free prompt generator that turns one image and one line of request into a prompt built for video models like MiniMax H3 and Wan 2.2.",
     heroModels: "Supported now: MiniMax H3 · Wan 2.2",
     cta: "Start for free",
@@ -214,7 +212,7 @@ const en: Dictionary = {
         mood: { label: "Style", hint: "Only to change it (empty = original style)" },
       },
     } as Record<string, Record<string, { label: string; hint: string }>>,
-    title: "Prompt generator",
+    title: "Prompt Generator",
     lead: "Image + one line → video prompt",
     image: "Image",
     dropTitle: "Drop an image here or click to choose",
@@ -484,7 +482,7 @@ const en: Dictionary = {
   fit: {
     eyebrow: "Matched to your photo",
     title: "Prompt editor",
-    lead: "Your photo shows a white shirt, but the prompt says red dress? We find mismatches like that. For everything else, just say it: “give her red boots.”",
+    lead: "Fix what doesn't match your photo, and change anything else with a one-line request.",
     stepPhoto: "Photo",
     stepPrompt: "Prompt",
     model: "Prompt model",

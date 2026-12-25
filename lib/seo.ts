@@ -26,16 +26,16 @@ export function alternates(path: string, locale: Locale): Metadata["alternates"]
 }
 
 export const HOME_META = {
-  // 제목은 "E2P.AI | …" 형식(다른 페이지는 layout의 template). 설명은 한 문장 — 너무 짧으면 Google이 본문을 잘라 쓴다
+  // 제목은 "검색어 | E2P.AI" 형식(다른 페이지는 layout의 template). 설명은 한 문장 — 너무 짧으면 Google이 본문을 잘라 쓴다
   ko: {
-    title: `${SITE.name} | ${SITE.expansion}`,
+    title: `이미지→영상 AI 프롬프트 생성기 | ${SITE.name}`,
     description:
-      "이미지 한 장과 짧은 요청을 영상 생성 모델용 프롬프트로 바꿔 주는 무료 프롬프트 생성기.",
+      "사진 한 장과 한 줄 요청으로 MiniMax H3·Wan 2.2용 영상 프롬프트를 무료로 만드세요. 로그인 없이 바로 써 볼 수 있습니다.",
   },
   en: {
-    title: `${SITE.name} | ${SITE.expansion}`,
+    title: `Image to Video Prompt Generator | ${SITE.name}`,
     description:
-      "A free prompt generator that turns one image and a short request into a prompt for video generation models.",
+      "Turn one photo and a one-line request into a video prompt for MiniMax H3 or Wan 2.2. Free, and you can try it without signing in.",
   },
 } as const;
 
@@ -88,10 +88,11 @@ export async function pageMeta(
 ): Promise<Metadata> {
   const locale = await getLocale();
   const t = m[locale];
-  const ogTitle = t.title ? (t.title.startsWith(SITE.name) ? t.title : `${SITE.name} | ${t.title}`) : HOME_META[locale].title;
+  const full = t.title?.endsWith(`| ${SITE.name}`); // 첫 화면 제목은 이미 완성된 형식
+  const ogTitle = t.title ? (full ? t.title : `${t.title} | ${SITE.name}`) : HOME_META[locale].title;
   const description = t.description ?? HOME_META[locale].description;
   return {
-    ...(t.title && { title: t.title.startsWith(SITE.name) ? { absolute: t.title } : t.title }),
+    ...(t.title && { title: full ? { absolute: t.title } : t.title }),
     ...(t.description && { description: t.description }),
     alternates: alternates(path, locale),
     openGraph: { ...openGraphBase(locale), title: ogTitle, description, url: localePath(locale, path) },

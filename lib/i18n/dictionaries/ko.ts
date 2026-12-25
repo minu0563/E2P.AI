@@ -28,9 +28,7 @@ const ko = {
   },
   account: { login: "로그인", logout: "로그아웃", credits: "크레딧", myAccount: "내 계정" },
   home: {
-    badge: "E2P.AI · Everything to Prompt",
-    title1: "무엇이든,",
-    title2: "프롬프트로.",
+    badge: "이미지 → 영상 AI 프롬프트 생성기",
     lead: "E2P.AI는 이미지 한 장과 요청 한 줄을 MiniMax H3·Wan 2.2 같은 영상 생성 모델에 맞는 프롬프트로 바꿔 주는 무료 프롬프트 생성기입니다.",
     heroModels: "지금 지원: MiniMax H3 · Wan 2.2",
     cta: "무료로 시작하기",
@@ -494,7 +492,7 @@ const ko = {
   fit: {
     eyebrow: "내 사진에 맞게",
     title: "프롬프트 편집기",
-    lead: "사진은 흰 셔츠인데 프롬프트는 빨간 드레스? 이렇게 어긋난 곳을 찾아 드려요. 나머지는 “빨간 부츠를 신겨줘”처럼 말로 고치면 됩니다.",
+    lead: "사진과 안 맞는 부분을 찾아 고치고, 더 바꾸고 싶은 내용은 한 줄로 요청하세요.",
     stepPhoto: "사진",
     stepPrompt: "프롬프트",
     model: "프롬프트의 모델",

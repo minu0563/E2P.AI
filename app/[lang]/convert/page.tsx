@@ -8,11 +8,11 @@ import { Converter } from "./converter";
 
 const META = {
   ko: {
-    title: "프롬프트 변환기 (MiniMax H3 ↔ Wan 2.2)",
+    title: "MiniMax H3 ↔ Wan 2.2 프롬프트 변환기",
     description: "만든 영상 프롬프트를 다른 모델 형식으로 바꿉니다. MiniMax H3와 Wan 2.2(이미지 → 영상) 사이에서 같은 내용을 그 모델에 맞는 형식으로 옮겨 줍니다.",
   },
   en: {
-    title: "Prompt Converter (MiniMax H3 ↔ Wan 2.2)",
+    title: "MiniMax H3 ↔ Wan 2.2 Prompt Converter",
     description: "Convert a video prompt into another model's format. Moves the same content between MiniMax H3 and Wan 2.2 image-to-video prompts.",
   },
 };

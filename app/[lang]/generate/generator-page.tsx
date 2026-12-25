@@ -3,7 +3,9 @@ import appConfig from "@/config/app.json";
 import creditsConfig from "@/config/credits.json";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { MODEL_SLUGS, PROFILES, type ModelSlug } from "@/lib/profile";
+import { GENERATOR_MODELS } from "@/lib/seo";
 import { Generator } from "./generator";
+import { ModelHeading } from "./model-heading";
 
 /** /generate/h3 · /generate/wan 공통 화면. 탭으로 모델을 바꿔도 입력값은 그대로 (화면 안에서 바꾸고 주소만 바꾼다) */
 export async function GeneratorPage({ model }: { model: ModelSlug }) {
@@ -17,7 +19,7 @@ export async function GeneratorPage({ model }: { model: ModelSlug }) {
       <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="label">{t.generator.eyebrow}</p>
-          <h1 className="mt-2 text-4xl font-bold tracking-[-0.035em]">{t.generator.title}</h1>
+          <ModelHeading initial={model} titles={Object.fromEntries(Object.entries(GENERATOR_MODELS).map(([slug, name]) => [slug, `${name} ${t.generator.title}`]))} />
         </div>
       </div>
       <Generator

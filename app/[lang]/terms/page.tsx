@@ -67,6 +67,7 @@ function Ko() {
       <h2>제6조 (크레딧)</h2>
       <ul>
         <li>프롬프트를 한 번 성공적으로 만들 때 1크레딧이 차감됩니다(기능별 차감량은 화면에 표시).</li>
+        <li>‘사진에 맞추기’는 한 번에 {creditConfig.cost.fit}크레딧이며 수정 요청 {creditConfig.fit.edits_included}회가 포함됩니다. 사진과 프롬프트를 비교한 결과 고칠 부분이 없어도 크레딧이 차감됩니다. 수정 요청 {creditConfig.fit.edits_extra}회를 추가하면 {creditConfig.cost.fit_extra}크레딧이 차감됩니다. 정책에 따라 거절된 수정 요청도 횟수에 포함됩니다.</li>
         <li>시스템 오류로 만들어지지 않은 요청에는 크레딧을 차감하지 않습니다.</li>
         <li>이용자가 취소한 요청(생성 중 창을 닫거나 연결이 끊긴 경우 포함)은 하루 {creditConfig.cancel_fee.free_per_day}회까지 크레딧을 차감하지 않습니다. 같은 날 그보다 많이 취소하면, 그 뒤 취소한 요청에는 크레딧이 차감됩니다.</li>
         <li>취소·거절·오류처럼 크레딧이 차감되지 않은 요청이 하루 {creditConfig.uncharged_daily_limit}회에 이르면 그날(한국 시간 자정까지)은 이용이 제한됩니다.</li>
@@ -189,6 +190,7 @@ function En() {
       <h2>5. Credits</h2>
       <ul>
         <li>Each successful prompt uses 1 credit unless the screen states otherwise.</li>
+        <li>‘Fit to photo’ uses {creditConfig.cost.fit} credit per run and includes {creditConfig.fit.edits_included} edit requests. The credit is used even if the comparison finds nothing to change. Adding {creditConfig.fit.edits_extra} more edit requests uses {creditConfig.cost.fit_extra} credit. Edit requests declined by our policy count toward the limit.</li>
         <li>Requests that fail due to system errors do not use credits.</li>
         <li>Your first {creditConfig.cancel_fee.free_per_day} cancelled requests per day (including closing the page or losing the connection while generating) do not use credits. Further cancelled requests on the same day use the credit.</li>
         <li>Once {creditConfig.uncharged_daily_limit} requests in a day end without using a credit (cancelled, declined or failed), use is paused until midnight Korea time.</li>

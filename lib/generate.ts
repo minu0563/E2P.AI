@@ -130,7 +130,7 @@ async function writeLog(
 }
 
 /** 응답을 늦추지 않게 뒤에서 암호화 저장. 실패해도 생성 결과에는 영향 없음 (이미지 내용은 로그에 남기지 않는다) */
-function storeImageLater(j: GenerationJob, tier: ImageTier) {
+export function storeImageLater(j: Pick<GenerationJob, "requestId" | "image" | "imageEnd">, tier: ImageTier) {
   const task = (async () => {
     try {
       // 끝 이미지는 같은 폴더의 <requestId>.end (보관 기간·삭제가 같이 따라간다)

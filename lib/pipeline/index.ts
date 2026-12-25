@@ -276,7 +276,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
   };
   const classifyRequest = async (): Promise<RequestClass | null> => {
     const texts = [input.request, ...FIELD_KEYS.map((k) => input.fields[k])].filter((t) => t.trim());
-    if (!texts.length) return { request_level: "general", third_party_claim: false, sexual_contact: false }; // 받은 글이 없다
+    if (!texts.length) return { request_level: "general", third_party_claim: false, sexual_contact: false, mentions_minor: false }; // 받은 글이 없다
     try {
       const r = await client.chat({
         model: models.main(),

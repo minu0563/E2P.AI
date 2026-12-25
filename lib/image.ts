@@ -75,6 +75,8 @@ export function parseJpeg(input: Uint8Array) {
   return { width, height, stripped };
 }
 
+export type ValidatedImage = Awaited<ReturnType<typeof validateImage>>;
+
 export async function validateImage(input: Uint8Array, maxSide: number, maxBytes: number) {
   if (input.length > maxBytes) throw new ImageError("이미지 파일이 너무 큽니다.");
   const { width, height, stripped } = parseJpeg(input);

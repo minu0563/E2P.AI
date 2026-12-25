@@ -18,7 +18,6 @@ export async function GeneratorPage({ model }: { model: ModelSlug }) {
       <AdRail side="right" gap="1.5rem" />
       <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="label">{t.generator.eyebrow}</p>
           <ModelHeading initial={model} titles={Object.fromEntries(Object.entries(GENERATOR_MODELS).map(([slug, name]) => [slug, `${name} ${t.generator.title}`]))} />
         </div>
       </div>

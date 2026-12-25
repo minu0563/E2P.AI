@@ -12,7 +12,7 @@ const META = {
   ko: {
     title: "Wan 2.2 프롬프트 작성법과 예시",
     description:
-      "Wan 2.2 이미지→영상(i2v) 프롬프트 작성법. 움직임과 카메라 중심의 짧은 한 단락, 동작 개수, 카메라 문법, 긍정문 제약, 부정 프롬프트와 실제 예시.",
+      "Wan 2.2(i2v) 프롬프트 작성법. 움직임과 카메라 중심의 짧은 한 단락, 동작 개수, 카메라 문법, 긍정문 제약, 부정 프롬프트와 실제 예시.",
   },
   en: {
     title: "Wan 2.2 Prompt Guide with Examples",
@@ -123,7 +123,7 @@ const FAQ: Record<L, { q: string; a: string }[]> = {
     },
     {
       q: "Wan 2.2에서 소리나 대사를 넣을 수 있나요?",
-      a: "아니요. Wan 2.2 이미지→영상은 소리 없이 영상만 만듭니다. 프롬프트에 소리·대사·음악을 써도 반영되지 않으니 빼고, 움직임과 카메라에 단어를 쓰세요.",
+      a: "아니요. Wan 2.2 i2v는 소리 없이 영상만 만듭니다. 프롬프트에 소리·대사·음악을 써도 반영되지 않으니 빼고, 움직임과 카메라에 단어를 쓰세요.",
     },
     {
       q: "사진 속 배경이나 옷을 바꿀 수 있나요?",
@@ -233,7 +233,7 @@ export default async function Wan22GuidePage() {
       aside={<GuideToc title={ko ? "목차" : "Contents"} items={toc} />}
       lead={
         ko
-          ? "Wan 2.2 이미지→영상에서는 사진이 인물·장면·화풍을 이미 정해 줍니다. 이 가이드는 사진에 보이는 것을 다시 쓰지 않고, 무엇이 어떻게 움직이는지만 짧게 써서 원하는 영상을 얻는 법을 E2P.AI가 정리한 것입니다."
+          ? "Wan 2.2 i2v에서는 사진이 인물·장면·화풍을 이미 정해 줍니다. 이 가이드는 사진에 보이는 것을 다시 쓰지 않고, 무엇이 어떻게 움직이는지만 짧게 써서 원하는 영상을 얻는 법을 E2P.AI가 정리한 것입니다."
           : "In Wan 2.2 image-to-video, the photo already fixes the subject, scene and style. This guide from E2P.AI shows how to get the clip you want by writing only what moves and how, without re-describing the photo."
       }
     >

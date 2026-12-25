@@ -21,7 +21,7 @@ function Ko() {
     <DocPage title={`${SITE.name} 소개`} lead={`${SITE.expansion} — ${SITE.tagline}`}>
       <p>
         <strong>E2P</strong>는 <strong>Everything to Prompt</strong>의 줄임말입니다. 이미지 한 장과 짧은 설명을 받아, 생성 AI가 잘
-        이해하는 형태의 <strong>프롬프트 텍스트</strong>로 바꿔 줍니다. 지금은 MiniMax H3 이미지→영상 모델용 프롬프트로
+        이해하는 형태의 <strong>프롬프트 텍스트</strong>로 바꿔 줍니다. 지금은 MiniMax H3와 Wan 2.2용 프롬프트로
         시작했고, 앞으로 더 많은 모드와 모델을 지원할 예정입니다.
       </p>
       <h2>하는 일</h2>
@@ -48,7 +48,7 @@ function En() {
       <p>
         <strong>E2P</strong> stands for <strong>Everything to Prompt</strong>. Give it an image and a short
         description and it writes <strong>prompt text</strong> that generative models understand. We start with
-        prompts for the MiniMax H3 image-to-video model and will add more modes and models over time.
+        prompts for MiniMax H3 and Wan 2.2 and will add more modes and models over time.
       </p>
       <h2>What it does</h2>
       <ul>

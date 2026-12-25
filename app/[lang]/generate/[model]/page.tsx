@@ -21,7 +21,7 @@ const META: Record<ModelSlug, Record<"ko" | "en", { title: string; description: 
   wan: {
     ko: {
       title: "Wan 2.2 프롬프트 생성기",
-      description: "이미지 한 장과 원하는 동작을 적으면 Wan 2.2 이미지→영상(i2v)용 프롬프트와 부정 프롬프트를 무료로 만들어 줍니다. ComfyUI에 바로 붙여 넣기.",
+      description: "이미지 한 장과 원하는 동작을 적으면 Wan 2.2(i2v)용 프롬프트와 부정 프롬프트를 무료로 만들어 줍니다. ComfyUI에 바로 붙여 넣기.",
     },
     en: {
       title: "Wan 2.2 Prompt Generator",

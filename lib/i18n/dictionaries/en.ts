@@ -69,10 +69,10 @@ const en: Dictionary = {
     ],
     roadmapTitle: "Everything to Prompt",
     roadmap: [
-      { label: "Image → Video", status: "Live" },
-      { label: "Image → Image", status: "Coming soon" },
-      { label: "Text → Image", status: "Coming soon" },
-      { label: "Text → Video", status: "Coming soon" },
+      { label: "Image to video", status: "Live" },
+      { label: "Image to image", status: "Coming soon" },
+      { label: "Text to image", status: "Coming soon" },
+      { label: "Text to video", status: "Coming soon" },
     ],
     safety: [
       "Only use photos of yourself or of people who agreed to it.",
@@ -134,10 +134,10 @@ const en: Dictionary = {
       live: "Live",
       soon: "Coming soon",
       more: "And many more",
-      modes: { i2v: "Image → Video", t2i: "Text → Image", i2i: "Image editing", t2v: "Text → Video" },
+      modes: { i2v: "Image to video", t2i: "Text to image", i2i: "Image editing", t2v: "Text to video" },
     },
     showcase: {
-      label: "Image → Prompt → Video",
+      label: "Real example",
       title: "From one photo to a video",
       image: "Image",
       prompt: "Prompt",
@@ -152,7 +152,7 @@ const en: Dictionary = {
       body: "Fast finishes the first action within the first 20% and fits in more.",
       action: "Action",
     },
-    roadmapLine: "Image → Video today. Image editing, text → image and text → video are next.",
+    roadmapLine: "Image to video today. Image editing, text to image and text to video are next.",
     sections: { how: "How it works", examples: "Examples", features: "Features", roadmap: "Roadmap", safety: "Principles" },
   },
   login: {
@@ -201,7 +201,6 @@ const en: Dictionary = {
       cancel: "Close",
       error: "Could not save. Please try again in a moment.",
     },
-    eyebrow: "Image → video prompt",
     model: "Target model",
     models: { "minimax-h3-i2v": "MiniMax H3", "wan22-i2v": "Wan 2.2" } as Record<string, string>,
     fieldsByModel: {
@@ -213,7 +212,6 @@ const en: Dictionary = {
       },
     } as Record<string, Record<string, { label: string; hint: string }>>,
     title: "Prompt Generator",
-    lead: "Image + one line → video prompt",
     image: "Image",
     dropTitle: "Drop an image here or click to choose",
     dropFormats: "JPG · PNG · WEBP, up to {mb}MB",

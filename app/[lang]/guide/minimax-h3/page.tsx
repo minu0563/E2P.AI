@@ -12,7 +12,7 @@ const META = {
   ko: {
     title: "MiniMax H3 프롬프트 작성법과 예시",
     description:
-      "MiniMax H3 이미지→영상 프롬프트 작성법. 정렬 문장과 세 칸 형식, 시간 구간, 카메라, 소리·대사 쓰는 법과 실제 예시.",
+      "MiniMax H3(i2v) 프롬프트 작성법. 정렬 문장과 세 칸 형식, 시간 구간, 카메라, 소리·대사 쓰는 법과 실제 예시.",
   },
   en: {
     title: "MiniMax H3 Prompt Guide with Examples",
@@ -226,7 +226,7 @@ export default async function MiniMaxH3GuidePage() {
       aside={<GuideToc title={ko ? "목차" : "Contents"} items={toc} />}
       lead={
         ko
-          ? "MiniMax H3 이미지→영상 프롬프트는 정해진 형식이 있습니다. 이 가이드는 그 형식을 직접 쓰는 법과, 사진을 살리면서 원하는 움직임을 얻는 요령을 E2P.AI가 정리한 것입니다."
+          ? "MiniMax H3 프롬프트는 정해진 형식이 있습니다. 이 가이드는 그 형식을 직접 쓰는 법과, 사진을 살리면서 원하는 움직임을 얻는 요령을 E2P.AI가 정리한 것입니다."
           : "MiniMax H3 image-to-video prompts follow a set format. This guide from E2P.AI shows how to write that format yourself and how to keep your photo intact while getting the motion you want."
       }
     >

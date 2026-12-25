@@ -213,7 +213,7 @@ function Notice({ failure, text, tr }: { failure: FitFailure; text: string; tr: 
       {failure.creditNotice && <p className="mt-2 text-xs font-medium">{tr[failure.creditNotice]}</p>}
       {failure.abuseNotice && <p className="mt-2 text-xs font-semibold">{tr[failure.abuseNotice]}</p>}
       {failure.code === "LOGIN_REQUIRED" && (
-        <Link href="/login?next=/fix" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
+        <Link href="/login?next=/edit" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
           {tr.loginCta}
         </Link>
       )}
@@ -424,9 +424,16 @@ function Workspace({
             <p className="mt-2 text-xs text-muted">{fmt(t.neutralizeNote, { n: Math.max(0, left) })}</p>
           </div>
         ) : (
-          <p className="mb-3 text-sm" aria-live="polite">
-            {pending.length ? fmt(t.found, { n: pending.length }) : s.items.some((i) => i.type === "fit") ? t.allDone : t.none}
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-sm" aria-live="polite">
+              {pending.length ? fmt(t.found, { n: pending.length }) : s.items.some((i) => i.type === "fit") ? t.allDone : t.none}
+            </p>
+            {pending.length > 1 && (
+              <button onClick={() => setApplied([...s.applied, ...pending.map((i) => i.id)])} className="btn btn-primary px-3 py-1.5 text-xs">
+                {fmt(t.applyAll, { n: pending.length })}
+              </button>
+            )}
+          </div>
         )}
         {s.neutralized && <p className="mb-3 border-l-2 border-warn bg-warn-soft px-3 py-2 text-xs text-warn">{t.neutralizedNote}</p>}
 
@@ -532,7 +539,17 @@ function Workspace({
                 <Row key={w.original} label={part(w.needs)} text={w.original} on={active === `w${n}`} onClick={() => setActive(`w${n}`)} />
               ))}
             </Group>
-            <Group title={t.listDone} n={applied.length}>
+            <Group
+              title={t.listDone}
+              n={applied.length}
+              action={
+                applied.length > 1 && (
+                  <button onClick={() => setApplied([])} className="text-xs text-muted underline decoration-border underline-offset-2 hover:text-text">
+                    {t.undoAll}
+                  </button>
+                )
+              }
+            >
               {applied.map((i) => (
                 <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
                   <span className="min-w-0 flex-1 truncate">{i.type === "edit" ? i.request : i.changes[0].text || `${i.changes[0].original} → ${t.removed}`}</span>
@@ -561,13 +578,16 @@ function Photo({ file }: { file: File }) {
   return url ? <img src={url} alt="" className="max-h-64 w-full rounded-md bg-surface-2 object-contain" /> : null;
 }
 
-function Group({ title, n, children }: { title: string; n: number; children: React.ReactNode }) {
+function Group({ title, n, action, children }: { title: string; n: number; action?: React.ReactNode; children: React.ReactNode }) {
   if (!n) return null;
   return (
     <div>
-      <p className="label border-b border-border pb-1.5">
-        {title} · {n}
-      </p>
+      <div className="flex items-end justify-between gap-3 border-b border-border pb-1.5">
+        <p className="label">
+          {title} · {n}
+        </p>
+        {action}
+      </div>
       <ul className="divide-y divide-border">{children}</ul>
     </div>
   );

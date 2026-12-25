@@ -35,7 +35,7 @@ function Ko() {
           <tr><td>약관 동의</td><td>동의한 약관 버전, 동의 시각</td><td>동의 사실 증빙</td></tr>
           <tr><td>서비스 이용</td><td>요청 문장, 처리 결과, 거절 사유 코드, 크레딧 내역, 만족도 피드백</td><td>서비스 제공, 크레딧 정산, 품질 개선, 남용 방지</td></tr>
           <tr><td>프롬프트 변환</td><td>변환기에 붙여 넣거나 입력한 텍스트, 원본·대상 모델, 변환 결과, 제외한 항목, 거절 사유 코드</td><td>변환 제공, 크레딧 정산, 품질 개선, 남용 방지</td></tr>
-          <tr><td>프롬프트 교정</td><td>올린 이미지, 붙여 넣은 프롬프트, 이미지 분석 결과, 수정안과 적용 여부, 수정 요청 문장, 거절 사유 코드</td><td>프롬프트 수정 제공, 크레딧 정산, 품질 개선, 남용 방지</td></tr>
+          <tr><td>프롬프트 편집</td><td>올린 이미지, 붙여 넣은 프롬프트, 이미지 분석 결과, 수정안과 적용 여부, 수정 요청 문장, 거절 사유 코드</td><td>프롬프트 수정 제공, 크레딧 정산, 품질 개선, 남용 방지</td></tr>
           <tr><td>자동 수집</td><td>접속 기록, 세션 쿠키, 언어 설정 쿠키</td><td>로그인 유지, 보안, 언어 표시</td></tr>
           <tr><td>업로드 이미지</td><td>이용자가 올린 이미지(촬영 위치 등 메타데이터는 제거)</td><td>프롬프트 작성, 품질 점검, 문의 대응, 부정 이용 방지, 법령에 따른 대응</td></tr>
           <tr><td>이미지 판정 정보</td><td>이미지 종류, 인물 수, 연령 추정, 판정 근거 등 AI 판정 결과</td><td>안전 정책 적용, 판정 정확도 점검</td></tr>
@@ -176,7 +176,7 @@ function En() {
           <tr><td>Consent</td><td>Accepted terms version and time</td><td>Record of consent</td></tr>
           <tr><td>Usage</td><td>Request text, outcome, decline reason code, credit history, feedback</td><td>Providing the Service, billing credits, quality, abuse prevention</td></tr>
           <tr><td>Prompt conversion</td><td>Text you paste or type into the converter, source and target models, the converted result, dropped fields, decline reason code</td><td>Providing conversions, billing credits, quality, abuse prevention</td></tr>
-          <tr><td>Prompt fixing</td><td>The image you upload, the prompt you paste, the image analysis, suggested edits and whether you applied them, your edit requests, decline reason code</td><td>Providing prompt edits, billing credits, quality, abuse prevention</td></tr>
+          <tr><td>Prompt editing</td><td>The image you upload, the prompt you paste, the image analysis, suggested edits and whether you applied them, your edit requests, decline reason code</td><td>Providing prompt edits, billing credits, quality, abuse prevention</td></tr>
           <tr><td>Automatic</td><td>Access logs, session cookie, language cookie</td><td>Keeping you signed in, security, language</td></tr>
           <tr><td>Uploaded images</td><td>Images you upload (location and other metadata removed)</td><td>Writing prompts, quality checks, support, abuse prevention, legal compliance</td></tr>
           <tr><td>Image assessment</td><td>AI results such as image type, number of people, estimated age and reasons</td><td>Applying our safety policy, checking assessment accuracy</td></tr>

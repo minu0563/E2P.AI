@@ -28,7 +28,7 @@ export const LEGAL = {
 export const NAV = [
   { href: "/generate", key: "generate" },
   { href: "/convert", key: "convert" },
-  { href: "/fix", key: "fit" },
+  { href: "/edit", key: "fit" },
   { href: "/guide", key: "guide" },
   { href: "/faq", key: "faq" },
 ] as const;

@@ -9,20 +9,20 @@ import { Fitter } from "./fitter";
 
 const META = {
   ko: {
-    title: "사진에 맞추기 (MiniMax H3 · Wan 2.2 프롬프트 수정)",
+    title: "영상 프롬프트 교정기 (MiniMax H3 · Wan 2.2)",
     description: "가지고 있는 영상 프롬프트와 사진을 넣으면 사진과 안 맞는 옷·배경·조명을 찾아 밑줄로 보여 줍니다. 원하는 부분만 고치고, 카메라나 동작은 한 줄로 요청해 바꿉니다.",
   },
   en: {
-    title: "Fit a Prompt to Your Photo (MiniMax H3 · Wan 2.2)",
+    title: "Video Prompt Fixer (MiniMax H3 · Wan 2.2)",
     description: "Add a photo and a video prompt you already have. E2P.AI underlines the clothes, background and lighting that don't match the photo, so you change only what you want.",
   },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMeta("/fit", META);
+  return pageMeta("/fix", META);
 }
 
-/** 사진에 맞추기: 사진 + 이미 있는 프롬프트 → 안 맞는 부분 밑줄, 자연어 수정 요청 */
+/** 프롬프트 교정기(코드 이름 fit, 기획서의 "사진에 맞추기"): 사진 + 이미 있는 프롬프트 → 안 맞는 부분 밑줄, 자연어 수정 요청 */
 export default async function FitPage() {
   const t = await getDictionary();
   const { limits } = appConfig;

@@ -188,7 +188,7 @@ async function Account({ t, logoutLabel, locale }: { t: Dictionary["me"]; logout
                       <Link
                         href={
                           l.mode === "fit"
-                            ? `/fit?view=${l.requestId}`
+                            ? `/fix?view=${l.requestId}`
                             : l.mode === "convert"
                             ? `/convert?${l.sourceRequestId ? `source=${l.sourceRequestId}&` : ""}view=${l.requestId}`
                             : `/generate?load=${l.requestId}`

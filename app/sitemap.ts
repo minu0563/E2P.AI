@@ -13,7 +13,7 @@ const PAGES: { path: string; priority: number; changeFrequency: "weekly" | "mont
   { path: "/guide/wan-2-2", priority: 0.9, changeFrequency: "monthly" },
   ...GENERATOR_PATHS.map((path) => ({ path, priority: 0.9, changeFrequency: "weekly" as const })),
   { path: "/convert", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/fit", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/fix", priority: 0.7, changeFrequency: "monthly" },
   { path: "/faq", priority: 0.7, changeFrequency: "monthly" },
   { path: "/about", priority: 0.5, changeFrequency: "yearly" },
   { path: "/contact", priority: 0.3, changeFrequency: "yearly" },

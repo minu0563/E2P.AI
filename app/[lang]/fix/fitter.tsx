@@ -213,7 +213,7 @@ function Notice({ failure, text, tr }: { failure: FitFailure; text: string; tr: 
       {failure.creditNotice && <p className="mt-2 text-xs font-medium">{tr[failure.creditNotice]}</p>}
       {failure.abuseNotice && <p className="mt-2 text-xs font-semibold">{tr[failure.abuseNotice]}</p>}
       {failure.code === "LOGIN_REQUIRED" && (
-        <Link href="/login?next=/fit" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
+        <Link href="/login?next=/fix" className="btn btn-primary mt-3 px-3 py-1.5 text-xs">
           {tr.loginCta}
         </Link>
       )}

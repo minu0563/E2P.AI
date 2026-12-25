@@ -48,11 +48,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-bg">
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2.5 px-4 sm:gap-10">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:gap-10">
             <Link href={localePath(locale, "/")} aria-label={SITE.name} className="shrink-0">
               <Logo />
             </Link>
-            <nav className="flex min-w-0 gap-2 overflow-x-auto text-[12px] [scrollbar-width:none] min-[400px]:text-[13px] sm:gap-6 sm:text-sm">
+            <nav className="flex min-w-0 gap-1.5 overflow-x-auto text-[11px] [scrollbar-width:none] min-[440px]:gap-2 min-[440px]:text-[13px] sm:gap-6 sm:text-sm">
               {NAV.map((n) => (
                 <Link key={n.href} href={localePath(locale, n.href)} className="whitespace-nowrap text-muted transition hover:text-text">
                   {t.nav[n.key]}

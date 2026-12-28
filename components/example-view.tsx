@@ -8,7 +8,7 @@ import type { ShowcaseItem } from "@/lib/showcase";
 type T = Dictionary["home"]["showcase"];
 
 /** 시작·끝 이미지 예시와 로그인한 사람은 생성기로, 나머지는 메인의 로그인 없는 체험으로 보낸다 */
-const tryHref = (x: ShowcaseItem, locale: Locale, trial: boolean) =>
+export const tryHref = (x: ShowcaseItem, locale: Locale, trial: boolean) =>
   trial && !x.imageEnd ? `/${locale}?example=${x.id}` : `/${locale}/generate/h3?example=${x.id}`;
 
 /** 첫 화면: 예시 하나를 크게, 아래 썸네일로 바꾼다. 고른 예시의 영상만 불러온다 */
@@ -38,14 +38,13 @@ export function ExamplePicker({ items, locale, trial, t }: { items: ShowcaseItem
           </button>
         ))}
       </div>
-      <ExampleView key={item.id} item={item} locale={locale} trial={trial} t={t} autoPlay />
+      <ExampleView key={item.id} item={item} locale={locale} trial={trial} t={t} />
     </div>
   );
 }
 
 /** 이미지, 프롬프트, 영상 한 벌. 세로 예시는 세 칸, 가로 예시는 이미지와 영상을 나란히 두고 프롬프트를 아래에 */
-export function ExampleView({ item, locale, trial, t, autoPlay }: { item: ShowcaseItem; locale: Locale; trial: boolean; t: T; autoPlay?: boolean }) {
-  const [copied, setCopied] = useState(false);
+export function ExampleView({ item, locale, trial, t }: { item: ShowcaseItem; locale: Locale; trial: boolean; t: T }) {
   const ratio = item.wide ? "aspect-video" : "aspect-[9/16]";
   const media = `relative overflow-hidden rounded-lg border border-border bg-surface ${ratio}`;
   const cell = item.wide ? "flex flex-col" : "mx-auto flex w-full max-w-[300px] flex-col lg:max-w-none";
@@ -82,21 +81,7 @@ export function ExampleView({ item, locale, trial, t, autoPlay }: { item: Showca
             <a href={tryHref(item, locale, trial)} className="btn bg-accent px-4 py-2.5 text-sm text-accent-fg hover:opacity-90">
               {t.try} <span aria-hidden>→</span>
             </a>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(item.prompt);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                } catch {
-                  /* 권한이 없으면 직접 골라 복사 */
-                }
-              }}
-              className="btn border border-bg/25 px-4 py-2.5 text-sm text-bg hover:border-bg/60"
-            >
-              {copied ? t.copied : t.copy}
-            </button>
+            <CopyPrompt prompt={item.prompt} t={t} className="btn border border-bg/25 px-4 py-2.5 text-sm text-bg hover:border-bg/60" />
           </div>
         </div>
       </figure>
@@ -107,7 +92,10 @@ export function ExampleView({ item, locale, trial, t, autoPlay }: { item: Showca
           <video
             src={item.video}
             poster={item.image}
-            {...(autoPlay ? { autoPlay: true, muted: true, loop: true, preload: "metadata" } : { controls: true, loop: true, preload: "none" })}
+            autoPlay
+            muted
+            loop
+            preload="metadata"
             playsInline
             aria-label={`${item.title[locale]} ${t.video}`}
             className="size-full object-cover"
@@ -125,5 +113,26 @@ function Label({ n, text }: { n?: number; text: string }) {
       {n && <span className="font-mono text-xs text-accent">0{n}</span>}
       <span className="font-semibold">{text}</span>
     </figcaption>
+  );
+}
+
+export function CopyPrompt({ prompt, t, className }: { prompt: string; t: T; className: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(prompt);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+        } catch {
+          /* 권한이 없으면 직접 골라 복사 */
+        }
+      }}
+      className={className}
+    >
+      {copied ? t.copied : t.copy}
+    </button>
   );
 }

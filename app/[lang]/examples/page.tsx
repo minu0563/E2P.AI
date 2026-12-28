@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ExampleView } from "@/components/example-view";
+import { ExampleGallery } from "@/components/example-gallery";
 import { JsonLd } from "@/components/json-ld";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { breadcrumbJsonLd, pageMeta } from "@/lib/seo";
@@ -24,16 +24,11 @@ export default async function ExamplesPage() {
       <JsonLd data={breadcrumbJsonLd(locale, [["E2P.AI", "/"], [ko ? "예시" : "Examples", "/examples"]])} />
       <h1 className="text-4xl font-bold tracking-[-0.035em] sm:text-5xl">{ko ? "예시" : "Examples"}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted">
-        {ko ? "사진과 한 줄 요청이 어떤 프롬프트가 되고, 어떤 영상이 나왔는지 그대로 보여드립니다." : "The photo, the one-line request, the full prompt, and the video that came out of it."}
+        {ko ? "사진을 누르면 영상과 프롬프트가 나옵니다." : "Pick a photo to see its video and prompt."}
       </p>
-      <p className="mt-3 text-xs text-faint">{t.note}</p>
 
-      {SHOWCASE.map((x) => (
-        <section key={x.id} id={x.id} className="mt-14 scroll-mt-20 border-t border-line pt-8">
-          <h2 className="mb-6 text-2xl font-bold tracking-tight">{x.title[locale]}</h2>
-          <ExampleView item={x} locale={locale} trial={trial} t={t} />
-        </section>
-      ))}
+      <ExampleGallery items={SHOWCASE} locale={locale} trial={trial} t={t} />
+      <p className="mt-8 text-xs text-faint">{t.note}</p>
     </main>
   );
 }

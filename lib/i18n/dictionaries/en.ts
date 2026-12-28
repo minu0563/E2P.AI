@@ -160,6 +160,7 @@ const en: Dictionary = {
       video: "Video",
       request: "Request",
       choose: "Choose an example",
+      close: "Close",
       copy: "Copy prompt",
       copied: "Copied ✓",
       try: "Try it with this image",

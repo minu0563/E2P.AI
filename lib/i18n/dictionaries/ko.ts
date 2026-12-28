@@ -170,6 +170,7 @@ const ko = {
       video: "영상",
       request: "요청",
       choose: "예시 고르기",
+      close: "닫기",
       copy: "프롬프트 복사",
       copied: "복사했어요 ✓",
       try: "이 이미지로 해 보기",

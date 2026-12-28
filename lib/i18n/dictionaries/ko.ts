@@ -15,9 +15,18 @@ const ko = {
     description:
       "E2P.AI — Everything to Prompt. 이미지와 짧은 설명을 영상 모델용 프롬프트 텍스트로 바꿔 주는 도구입니다. 이미지·영상은 생성하지 않습니다.",
   },
-  nav: { generate: "생성기", convert: "변환기", fit: "편집기", guide: "가이드", faq: "FAQ" },
+  nav: { generate: "생성기", convert: "변환기", fit: "편집기", guide: "가이드", news: "새 소식", faq: "FAQ" },
+  menu: {
+    open: "메뉴 열기",
+    close: "메뉴 닫기",
+    generate: "사진과 한 줄 요청으로 프롬프트 만들기",
+    convert: "다른 모델 형식으로 바꾸기",
+    fit: "가진 프롬프트를 내 사진에 맞게 고치기",
+  },
   footer: {
     tagline: "프롬프트 텍스트만 제공하며 이미지·영상을 생성하지 않습니다.",
+    faq: "자주 묻는 질문",
+    news: "새 소식",
     about: "소개",
     contact: "문의",
     terms: "이용약관",
@@ -101,11 +110,8 @@ const ko = {
     },
     extension: {
       label: "크롬 익스텐션",
-      title: "탭을 옮기지 않고 바로",
-      body: "크롬 옆 패널에 사진을 넣고 원하는 움직임을 적으면 프롬프트가 나옵니다. 보던 페이지는 그대로 두고 쓸 수 있어요.",
-      cta: "크롬에 추가하기",
-      note: "PC용 크롬 · 무료 설치 · 웹과 같은 계정과 크레딧",
-      alt: "E2P.AI 크롬 익스텐션 화면",
+      body: "크롬 옆 패널에서도 만들 수 있어요.",
+      cta: "알아보기",
     },
     about: {
       label: "E2P.AI란?",

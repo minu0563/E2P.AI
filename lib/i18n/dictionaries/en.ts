@@ -5,9 +5,18 @@ const en: Dictionary = {
     description:
       "E2P.AI — Everything to Prompt. Turn an image and a short description into a prompt for video models. We generate prompt text only, never images or videos.",
   },
-  nav: { generate: "Generator", convert: "Converter", fit: "Editor", guide: "Guide", faq: "FAQ" },
+  nav: { generate: "Generator", convert: "Converter", fit: "Editor", guide: "Guide", news: "News", faq: "FAQ" },
+  menu: {
+    open: "Open menu",
+    close: "Close menu",
+    generate: "Write a prompt from a photo and one line",
+    convert: "Switch to another model's format",
+    fit: "Fit a prompt you have to your photo",
+  },
   footer: {
     tagline: "We provide prompt text only. No images or videos are generated.",
+    faq: "FAQ",
+    news: "News",
     about: "About",
     contact: "Contact",
     terms: "Terms of Service",
@@ -91,11 +100,8 @@ const en: Dictionary = {
     },
     extension: {
       label: "Chrome extension",
-      title: "Without leaving your tab",
-      body: "Drop a photo into Chrome's side panel, describe the motion, and get your prompt. The page you were on stays right where it is.",
-      cta: "Add to Chrome",
-      note: "Chrome on desktop · Free to install · Same account and credits as the website",
-      alt: "E2P.AI Chrome extension side panel",
+      body: "Also works in Chrome's side panel.",
+      cta: "Learn more",
     },
     about: {
       label: "What is E2P.AI?",

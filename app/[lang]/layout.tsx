@@ -5,11 +5,12 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AccountMenu } from "@/components/account-menu";
 import { LangSwitch } from "@/components/lang-switch";
 import { Logo } from "@/components/logo";
+import { MobileMenu } from "@/components/mobile-menu";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/config";
 import ads from "@/config/ads.json";
 import { HOME_META, localePath, openGraphBase, siteUrl } from "@/lib/seo";
-import { extensionUrl, FOOTER_LINKS, NAV, SITE } from "@/lib/site";
+import { FOOTER_LINKS, NAV_MORE, NAV_TOOLS, SITE } from "@/lib/site";
 import "../globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -48,12 +49,12 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-bg">
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:gap-10">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 md:gap-10">
             <Link href={localePath(locale, "/")} aria-label={SITE.name} className="shrink-0">
               <Logo />
             </Link>
-            <nav className="flex min-w-0 gap-1.5 overflow-x-auto text-[11px] [scrollbar-width:none] min-[440px]:gap-2 min-[440px]:text-[13px] sm:gap-6 sm:text-sm">
-              {NAV.map((n) => (
+            <nav className="hidden gap-6 text-sm md:flex">
+              {[...NAV_TOOLS, ...NAV_MORE.filter((n) => n.key !== "faq")].map((n) => (
                 <Link key={n.href} href={localePath(locale, n.href)} className="whitespace-nowrap text-muted transition hover:text-text">
                   {t.nav[n.key]}
                 </Link>
@@ -64,6 +65,12 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                 <AccountMenu t={t.account} />
               </Suspense>
             </div>
+            <MobileMenu
+              tools={NAV_TOOLS.map((n) => ({ href: localePath(locale, n.href), label: t.nav[n.key], desc: t.menu[n.key] }))}
+              more={NAV_MORE.map((n) => ({ href: localePath(locale, n.href), label: t.nav[n.key] }))}
+              locale={locale}
+              t={{ open: t.menu.open, close: t.menu.close, language: t.footer.language }}
+            />
           </div>
         </header>
 
@@ -82,9 +89,6 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                     {t.footer[l.key]}
                   </Link>
                 ))}
-                <a href={extensionUrl("footer")} target="_blank" rel="noopener noreferrer" className="hover:text-text">
-                  {t.footer.extension} <span aria-hidden>↗</span>
-                </a>
               </nav>
               <LangSwitch locale={locale} label={t.footer.language} />
             </div>

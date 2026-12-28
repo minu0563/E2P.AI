@@ -25,20 +25,28 @@ export const LEGAL = {
 };
 
 /** 크롬 익스텐션 스토어 주소. 어느 자리에서 눌렀는지는 스토어 대시보드(UTM별 페이지 조회)에서 본다 */
-export const extensionUrl = (from: "home" | "result" | "footer") =>
+export const extensionUrl = (from: "news" | "result") =>
   `https://chromewebstore.google.com/detail/mplnicohbnkdgjliepencgbhgfmiamjk?utm_source=e2pai&utm_medium=web&utm_campaign=${from}`;
 
-/** 라벨은 사전(dict.nav / dict.footer)의 키 */
-export const NAV = [
+/** 라벨은 사전(dict.nav / dict.footer)의 키. 도구 3개는 휴대폰 메뉴에서 크게 보인다 */
+export const NAV_TOOLS = [
   { href: "/generate", key: "generate" },
   { href: "/convert", key: "convert" },
   { href: "/edit", key: "fit" },
+] as const;
+
+/** 넓은 화면 머리글에는 FAQ를 빼고(바닥글에 있음), 휴대폰 메뉴에는 모두 넣는다 */
+export const NAV_MORE = [
   { href: "/guide", key: "guide" },
+  { href: "/news", key: "news" },
   { href: "/faq", key: "faq" },
 ] as const;
 
 export const FOOTER_LINKS = [
   { href: "/about", key: "about" },
+  { href: "/faq", key: "faq" },
+  { href: "/news", key: "news" },
+  { href: "/news/chrome-extension", key: "extension" },
   { href: "/contact", key: "contact" },
   { href: "/terms", key: "terms" },
   { href: "/privacy", key: "privacy" },

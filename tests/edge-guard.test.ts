@@ -18,6 +18,8 @@ describe("앞단 방어", () => {
     const env = { EDGE_TRIAL: limiter(true), EDGE_API: limiter(true), EDGE_PAGE: limiter(true) };
     await edgeGuard(req("/api/trial", { method: "POST" }), env);
     expect(env.EDGE_TRIAL.limit).toHaveBeenCalledWith({ key: "1.2.3.4" });
+    await edgeGuard(req("/api/ext/trial", { method: "POST" }), env);
+    expect(env.EDGE_TRIAL.limit).toHaveBeenCalledTimes(2);
     await edgeGuard(req("/api/trial"), env);
     await edgeGuard(req("/auth/google"), env);
     expect(env.EDGE_API.limit).toHaveBeenCalledTimes(2);

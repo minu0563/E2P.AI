@@ -42,7 +42,7 @@ function tooMany(/** @type {boolean} */ api) {
 export async function edgeGuard(request, env) {
   const { pathname } = new URL(request.url);
   const isApi = pathname.startsWith("/api/") || pathname.startsWith("/auth/");
-  const isTrial = pathname === "/api/trial" && request.method === "POST";
+  const isTrial = (pathname === "/api/trial" || pathname === "/api/ext/trial") && request.method === "POST";
 
   if (isApi && Number(request.headers.get("content-length")) > (isTrial ? MAX_TRIAL_BODY : MAX_API_BODY)) {
     return Response.json({ ok: false, code: "INVALID_INPUT", message: "요청이 너무 큽니다." }, { status: 413 });

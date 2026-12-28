@@ -40,7 +40,7 @@ function Ko() {
           <tr><td>업로드 이미지</td><td>이용자가 올린 이미지(촬영 위치 등 메타데이터는 제거)</td><td>프롬프트 작성, 품질 점검, 문의 대응, 부정 이용 방지, 법령에 따른 대응</td></tr>
           <tr><td>이미지 판정 정보</td><td>이미지 종류, 인물 수, 연령 추정, 판정 근거 등 AI 판정 결과</td><td>안전 정책 적용, 판정 정확도 점검</td></tr>
           <tr><td>크롬 익스텐션</td><td>계정 연결 토큰(서버에는 해시만 저장), 익스텐션에서 올린 이미지와 요청 문장</td><td>익스텐션에서 서비스 제공</td></tr>
-          <tr><td>비로그인 체험</td><td>올린 이미지와 요청 문장, 처리 결과, 거절 사유 코드, 이미지 판정 정보, 동의한 약관 버전과 시각, IP 주소를 날마다 다르게 바꾼 해시값(원래 주소로 되돌릴 수 없음), 체험 쿠키</td><td>체험 제공, 하루 횟수 제한, 부정 이용 방지, 품질 개선</td></tr>
+          <tr><td>비로그인 체험</td><td>올린 이미지와 요청 문장, 처리 결과, 거절 사유 코드, 이미지 판정 정보, 동의한 약관 버전과 시각, IP 주소를 날마다 다르게 바꾼 해시값(원래 주소로 되돌릴 수 없음), 체험 쿠키(크롬 익스텐션에서는 기기에 저장한 무작위 값)</td><td>체험 제공, 하루 횟수 제한, 부정 이용 방지, 품질 개선</td></tr>
         </tbody>
       </table>
       <p>
@@ -126,7 +126,7 @@ function Ko() {
       <h2>8. 쿠키</h2>
       <ul>
         <li>필수 쿠키: 로그인 유지를 위한 세션 쿠키와 언어 설정 쿠키를 사용합니다. 브라우저 설정에서 거부할 수 있으나, 이 경우 로그인이 필요한 기능을 이용할 수 없습니다.</li>
-        <li>체험 쿠키: 로그인 없이 체험할 때 하루 {guestConfig.per_visitor_daily}회 제한을 확인하려고 무작위 값을 1일 동안 저장합니다. 광고나 추적에는 쓰지 않습니다.</li>
+        <li>체험 쿠키: 로그인 없이 체험할 때 하루 {guestConfig.per_visitor_daily}회 제한을 확인하려고 무작위 값을 1일 동안 저장합니다. 크롬 익스텐션에서는 쿠키 대신 같은 용도의 무작위 값을 이용자의 브라우저에 저장하며, 익스텐션을 삭제하면 함께 지워집니다. 광고나 추적에는 쓰지 않습니다.</li>
         <li>봇 확인: 로그인하거나 체험할 때 Cloudflare Turnstile이 사람인지 확인하기 위해 브라우저 정보와 IP 주소를 처리합니다.</li>
         <li>
           광고: 서비스는 가이드·자주 묻는 질문·이용약관 등 안내 문서 페이지와 생성기 화면 하단에 Google LLC의 애드센스 광고를 게재할 수 있습니다. 광고가 게재되는 페이지에서는 Google과
@@ -181,7 +181,7 @@ function En() {
           <tr><td>Uploaded images</td><td>Images you upload (location and other metadata removed)</td><td>Writing prompts, quality checks, support, abuse prevention, legal compliance</td></tr>
           <tr><td>Image assessment</td><td>AI results such as image type, number of people, estimated age and reasons</td><td>Applying our safety policy, checking assessment accuracy</td></tr>
           <tr><td>Chrome extension</td><td>Connection token (only a hash is stored on our servers), images and request text you submit in the extension</td><td>Providing the Service in the extension</td></tr>
-          <tr><td>Trial without sign-in</td><td>Image and request text you submit, outcome, decline reason code, image assessment, accepted terms version and time, a hash of your IP address that changes every day (it cannot be turned back into the address), trial cookie</td><td>Providing the trial, daily limits, abuse prevention, quality</td></tr>
+          <tr><td>Trial without sign-in</td><td>Image and request text you submit, outcome, decline reason code, image assessment, accepted terms version and time, a hash of your IP address that changes every day (it cannot be turned back into the address), trial cookie (in the Chrome extension, a random value stored on your device)</td><td>Providing the trial, daily limits, abuse prevention, quality</td></tr>
         </tbody>
       </table>
       <p>
@@ -268,7 +268,7 @@ function En() {
       <h2>7. Cookies</h2>
       <ul>
         <li>Essential cookies: a session cookie to keep you signed in and a language cookie. You can block them in your browser, but then you cannot use features that need sign-in.</li>
-        <li>Trial cookie: a random value kept for 1 day to apply the limit of {guestConfig.per_visitor_daily} tries a day without sign-in. It is not used for ads or tracking.</li>
+        <li>Trial cookie: a random value kept for 1 day to apply the limit of {guestConfig.per_visitor_daily} tries a day without sign-in. The Chrome extension stores a random value in your browser for the same purpose instead of a cookie; it is removed when you uninstall the extension. It is not used for ads or tracking.</li>
         <li>Bot check: when you sign in or use the trial, Cloudflare Turnstile processes browser information and your IP address to check that you are human.</li>
         <li>
           Advertising: we may show Google AdSense ads (Google LLC) at the bottom of our information pages (guide, FAQ, terms and policies) and of the generator page. On those pages, Google and its partners may use

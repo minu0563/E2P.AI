@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
     const prod = process.env.NODE_ENV === "production";
     return [
       {
-        source: "/:path*",
+        // 익스텐션 패널 안에 띄우는 봇 확인 화면만 뺀다: 허용된 익스텐션만 담을 수 있게 그 라우트가 직접 헤더를 붙인다
+        source: "/((?!api/ext/verify$).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

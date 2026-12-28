@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/json-ld";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { HOME_META, homeJsonLd, pageMeta } from "@/lib/seo";
 import { MODELS, SHOWCASE } from "@/lib/showcase";
-import { extensionUrl, SITE } from "@/lib/site";
+import { SITE } from "@/lib/site";
 import appConfig from "@/config/app.json";
 import credits from "@/config/credits.json";
 import { hasSessionCookie } from "@/lib/auth";
@@ -130,6 +130,19 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* 크롬 익스텐션: 한 줄만 알리고 자세한 내용은 새 소식 글로 */}
+      <LocaleLink href="/news/chrome-extension" className="group block border-t border-border transition hover:bg-surface">
+        <span className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 text-sm">
+          <span className="text-muted">
+            <b className="mr-2 font-semibold text-text">{t.extension.label}</b>
+            {t.extension.body}
+          </span>
+          <span className="shrink-0 font-medium group-hover:text-accent">
+            {t.extension.cta} <span aria-hidden>→</span>
+          </span>
+        </span>
+      </LocaleLink>
 
       {/* 01 E2P.AI란? 같은 요청이 모델마다 다른 프롬프트가 된다 */}
       <section className="border-t border-line">
@@ -276,37 +289,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 05 크롬 익스텐션 */}
-      <section className="border-t border-line">
-        <div className="mx-auto grid w-full max-w-6xl gap-14 px-4 py-24 lg:grid-cols-[1fr_520px] lg:items-center">
-          <div data-reveal="left">
-            <p className="label">05 · {t.extension.label}</p>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] sm:text-[2.6rem]">{t.extension.title}</h2>
-            <span aria-hidden className="home-rule" />
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{t.extension.body}</p>
-            <a href={extensionUrl("home")} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-8 inline-flex px-5 py-3">
-              {t.extension.cta} <span aria-hidden>↗</span>
-            </a>
-            <p className="mt-4 text-xs text-faint">{t.extension.note}</p>
-          </div>
-          <div data-reveal className="flex justify-center rounded-xl border border-line bg-surface/60 p-6 sm:p-10">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 정적 화면 이미지 */}
-            <img
-              src={`/showcase/extension-${locale}.webp`}
-              alt={t.extension.alt}
-              width={398}
-              height={698}
-              loading="lazy"
-              className="h-auto w-full max-w-[320px] rounded-xl border border-line shadow-lg"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 06 지원 모델 */}
+      {/* 05 지원 모델 */}
       <section className="border-t border-border bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-24">
-          <Heading label={`06 · ${t.models.label}`} title={t.models.title}>
+          <Heading label={`05 · ${t.models.label}`} title={t.models.title}>
             <p className="max-w-xs text-sm text-muted md:text-right">{t.models.body}</p>
           </Heading>
           <ul className="border-t border-line">
@@ -355,10 +341,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 07 자주 묻는 질문 */}
+      {/* 06 자주 묻는 질문 */}
       <section className="border-t border-line">
         <div className="mx-auto w-full max-w-6xl px-4 py-24">
-          <Heading label={`07 · ${t.faq.label}`} title={t.faq.title}>
+          <Heading label={`06 · ${t.faq.label}`} title={t.faq.title}>
             <LocaleLink href="/faq" className="text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-accent">
               {t.faq.more} →
             </LocaleLink>

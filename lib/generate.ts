@@ -27,6 +27,8 @@ export type GenerationJob = {
   noRecord?: boolean;
   /** 로그인 없는 체험(userId = "unknown"): 크레딧·계정 제한을 쓰지 않고(횟수 제한은 lib/guest.ts), 동시 1건 자리는 방문자별로 */
   guest?: { key: string; slotKey: string };
+  /** 익스텐션에서 온 요청 (관리자 집계용 표시만, 처리는 웹과 같다) */
+  client?: "extension";
   profile: Profile;
   input: Omit<PipelineInput, "image" | "profile" | "requestId" | "onStage" | "isCancelled" | "safetyMode" | "onUsage" | "onJudgment">;
   image: PipelineInput["image"];
@@ -71,6 +73,7 @@ async function writeLog(
         ...(ir && { ir: ir as unknown as Prisma.InputJsonValue }),
         input: j.savedInput,
         guestKey: j.guest?.key ?? null,
+        client: j.client ?? null,
         model: usage.model,
         aiCalls: usage.calls,
         inputTokens: usage.inputTokens,

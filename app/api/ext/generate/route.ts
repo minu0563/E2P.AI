@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   return extRoute(request, async () => {
     const user = await getBearerUser(request);
     if (!user) return Response.json({ ok: false, code: "LOGIN_REQUIRED", message: BLOCK_MESSAGES.LOGIN_REQUIRED }, { status: 401 });
-    return handleGenerate(request, user, { naturalOnly: true });
+    return handleGenerate(request, user, { naturalOnly: true, client: "extension" });
   });
 }
 

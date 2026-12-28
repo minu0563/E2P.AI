@@ -37,7 +37,7 @@ const fail = (code: BlockCode, status: number) =>
  * 진행 단계와 결과를 NDJSON 스트림으로 보낸다({type:"stage"} … {type:"result"}).
  * 큐·워커가 없으므로 Workers에서 그대로 돈다(추론 응답을 기다리는 시간은 CPU 시간이 아니다).
  */
-export async function handleGenerate(request: Request, user: User, opts: { naturalOnly?: boolean } = {}) {
+export async function handleGenerate(request: Request, user: User, opts: { naturalOnly?: boolean; client?: "extension" } = {}) {
   // 테스트 계정: 크레딧·속도 제한 없음 (TEST_ACCOUNTS)
   const test = isTestAccount(user.email);
   if (!test && !(await hit(`ip:${clientIp(request)}`, RATE_CONFIG.ip_per_minute, 60))) return fail("RATE_LIMITED", 429);
@@ -199,6 +199,7 @@ export async function handleGenerate(request: Request, user: User, opts: { natur
           ...(test && { test: { safetyShadow: testSafetyShadowAllowed() } }),
           // 관리자 계정은 생성 기록·이미지를 저장하지 않는다
           noRecord: isAdminEmail(user.email),
+          client: opts.client,
           profile,
           input: { inputMode, request: request_, fields, placeholder, duration, aspectRatio, pace, camera, gaze, dialogueMode },
           image,

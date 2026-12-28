@@ -24,6 +24,7 @@ const ko = {
     privacy: "개인정보처리방침",
     refund: "환불 정책",
     policy: "허용 가능 이용 정책",
+    extension: "크롬 익스텐션",
     language: "언어",
   },
   account: { login: "로그인", logout: "로그아웃", credits: "크레딧", myAccount: "내 계정" },
@@ -97,6 +98,14 @@ const ko = {
       button: "Wan 2.2로 변환",
       excluded: "제외: 소리 · 배경 음악",
       cta: "변환기 열기",
+    },
+    extension: {
+      label: "크롬 익스텐션",
+      title: "탭을 옮기지 않고 바로",
+      body: "크롬 옆 패널에 사진을 넣고 원하는 움직임을 적으면 프롬프트가 나옵니다. 보던 페이지는 그대로 두고 쓸 수 있어요.",
+      cta: "크롬에 추가하기",
+      note: "PC용 크롬 · 무료 설치 · 웹과 같은 계정과 크레딧",
+      alt: "E2P.AI 크롬 익스텐션 화면",
     },
     about: {
       label: "E2P.AI란?",
@@ -372,6 +381,8 @@ const ko = {
       thanks: "의견 고마워요!",
       thanksSub: "더 나은 프롬프트로 돌려드릴게요.",
     },
+    extension: "크롬 옆 패널에서도 만들 수 있어요",
+    extensionCta: "익스텐션 설치",
     useGuide: {
       title: "이 프롬프트, 어디에 쓰나요?",
       intro: "E2P.AI는 글만 만들어요. 영상은 {model}를 쓸 수 있는 도구에서 만듭니다.",

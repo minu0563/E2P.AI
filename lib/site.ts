@@ -24,6 +24,10 @@ export const LEGAL = {
   updated: "2026-12-24",
 };
 
+/** 크롬 익스텐션 스토어 주소. 어느 자리에서 눌렀는지는 스토어 대시보드(UTM별 페이지 조회)에서 본다 */
+export const extensionUrl = (from: "home" | "result" | "footer") =>
+  `https://chromewebstore.google.com/detail/mplnicohbnkdgjliepencgbhgfmiamjk?utm_source=e2pai&utm_medium=web&utm_campaign=${from}`;
+
 /** 라벨은 사전(dict.nav / dict.footer)의 키 */
 export const NAV = [
   { href: "/generate", key: "generate" },

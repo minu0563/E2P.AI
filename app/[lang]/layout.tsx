@@ -9,7 +9,7 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/config";
 import ads from "@/config/ads.json";
 import { HOME_META, localePath, openGraphBase, siteUrl } from "@/lib/seo";
-import { FOOTER_LINKS, NAV, SITE } from "@/lib/site";
+import { extensionUrl, FOOTER_LINKS, NAV, SITE } from "@/lib/site";
 import "../globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -82,6 +82,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
                     {t.footer[l.key]}
                   </Link>
                 ))}
+                <a href={extensionUrl("footer")} target="_blank" rel="noopener noreferrer" className="hover:text-text">
+                  {t.footer.extension} <span aria-hidden>↗</span>
+                </a>
               </nav>
               <LangSwitch locale={locale} label={t.footer.language} />
             </div>

@@ -14,6 +14,7 @@ const en: Dictionary = {
     privacy: "Privacy Policy",
     refund: "Refund Policy",
     policy: "Acceptable Use Policy",
+    extension: "Chrome extension",
     language: "Language",
   },
   account: { login: "Sign in", logout: "Sign out", credits: "Credits", myAccount: "My account" },
@@ -87,6 +88,14 @@ const en: Dictionary = {
       button: "Convert to Wan 2.2",
       excluded: "Dropped: sound · music",
       cta: "Open the converter",
+    },
+    extension: {
+      label: "Chrome extension",
+      title: "Without leaving your tab",
+      body: "Drop a photo into Chrome's side panel, describe the motion, and get your prompt. The page you were on stays right where it is.",
+      cta: "Add to Chrome",
+      note: "Chrome on desktop · Free to install · Same account and credits as the website",
+      alt: "E2P.AI Chrome extension side panel",
     },
     about: {
       label: "What is E2P.AI?",
@@ -362,6 +371,8 @@ const en: Dictionary = {
       thanks: "Thanks for the feedback!",
       thanksSub: "We'll use it to make better prompts.",
     },
+    extension: "Also works in Chrome's side panel",
+    extensionCta: "Get the extension",
     useGuide: {
       title: "Where do I use this prompt?",
       intro: "E2P.AI only writes the text. You make the video in a tool that runs {model}.",

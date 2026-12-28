@@ -7,6 +7,7 @@ import { fmt } from "@/lib/i18n/format";
 import { UseGuide } from "@/components/use-guide";
 import { FeedbackCard, feedbackSnoozed } from "./feedback-card";
 import type { FieldKey } from "@/lib/profile";
+import { extensionUrl } from "@/lib/site";
 
 export type Result =
   | {
@@ -248,6 +249,16 @@ export function ResultPanel({
               </p>
             )}
             <UseGuide key={target.id} profileId={target.id} model={target.name} t={t.useGuide} open={copied} />
+            {/* 크롬 익스텐션 안내: 휴대폰에서는 설치할 수 없어 숨긴다 */}
+            <a
+              href={extensionUrl("result")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center justify-between gap-3 border-t border-border pt-4 text-[13px] text-muted transition hover:text-text md:flex"
+            >
+              <span>{t.extension}</span>
+              <span className="shrink-0 font-mono text-xs text-accent">{t.extensionCta} ↗</span>
+            </a>
             {!result.loaded && (
               <p className="font-mono text-[11px] text-faint">
                 {t.analyzed}: {t.shot[result.meta.shot_type] ?? "-"} · {t.view[result.meta.viewpoint] ?? "-"} ·{" "}

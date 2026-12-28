@@ -14,6 +14,7 @@ import { ImageDrop } from "./image-drop";
 import { ResultPanel, type Progress, type Result } from "./result-panel";
 import { SAMPLES } from "@/lib/showcase";
 import { resizeForUpload } from "@/lib/client-image";
+import { loadExample } from "@/lib/example-load";
 
 type Props = {
   /** 탭으로 고를 수 있는 대상 모델 프로필 */
@@ -239,6 +240,30 @@ export function Generator({
       })
       .catch(() => {});
     window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
+  }, []);
+
+  // 예시의 "이 이미지로 해 보기"(/generate/h3?example=chef): 이미지·요청(시작·끝 예시는 두 장)을 채워 둔다
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("example");
+    if (!id) return;
+    void loadExample(id, locale).then(async (ex) => {
+      if (!ex) return;
+      try {
+        const start = await resizeForUpload(ex.image, limits.max_image_side);
+        const end = ex.imageEnd && modelStartEnd ? await resizeForUpload(ex.imageEnd, limits.max_image_side) : null;
+        setMode("natural");
+        setRequest(ex.request);
+        pickStart(start);
+        if (end) {
+          setFrames("start_end");
+          setFileEnd(end);
+        }
+        window.history.replaceState(null, "", window.location.pathname);
+      } catch {
+        /* 못 읽으면 비워 둔다 */
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
   }, []);
 

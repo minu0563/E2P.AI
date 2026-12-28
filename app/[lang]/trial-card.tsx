@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Turnstile } from "@/components/turnstile";
 import { UseGuide } from "@/components/use-guide";
 import { resizeForUpload } from "@/lib/client-image";
+import { loadExample } from "@/lib/example-load";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import { fmt } from "@/lib/i18n/format";
 import { readStream } from "@/lib/read-stream";
@@ -57,6 +58,7 @@ export function TrialCard({
   const [token, setToken] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -91,6 +93,22 @@ export function TrialCard({
     [imageErrors, limits, mb],
   );
 
+  // 예시의 "이 이미지로 해 보기"(/?example=chef): 이미지와 요청을 채워 둔다. 동의와 만들기는 직접 누른다
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("example");
+    if (!id) return;
+    void loadExample(id, document.documentElement.lang).then((ex) => {
+      if (!ex) return;
+      setRequest(ex.request);
+      void pick(ex.image);
+      // 휴대폰에서는 카드가 화면 아래에 있어, 채워진 카드가 보이게 내린다
+      const el = cardRef.current;
+      if (el && el.getBoundingClientRect().top > window.innerHeight / 2) el.scrollIntoView({ block: "start" });
+      window.history.replaceState(null, "", window.location.pathname);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만
+  }, []);
+
   const editing = !stage && !result && !closed;
   useEffect(() => {
     if (!editing) return;
@@ -105,7 +123,6 @@ export function TrialCard({
   }, [editing, pick]);
 
   // 단계가 바뀌면 카드 높이가 크게 달라진다: 카드 위쪽이 화면 밖이면 보이게 올린다
-  const cardRef = useRef<HTMLDivElement>(null);
   const phase = closed ? "closed" : result ? "result" : stage ? "busy" : "form";
   const lastPhase = useRef(phase);
   useEffect(() => {

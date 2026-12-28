@@ -5,7 +5,7 @@ const en: Dictionary = {
     description:
       "E2P.AI — Everything to Prompt. Turn an image and a short description into a prompt for video models. We generate prompt text only, never images or videos.",
   },
-  nav: { generate: "Generator", convert: "Converter", fit: "Editor", guide: "Guide", news: "News", faq: "FAQ" },
+  nav: { generate: "Generator", convert: "Converter", fit: "Editor", examples: "Examples", guide: "Guide", news: "News", faq: "FAQ" },
   menu: {
     open: "Open menu",
     close: "Close menu",
@@ -155,12 +155,16 @@ const en: Dictionary = {
       label: "Real example",
       title: "From one photo to a video",
       image: "Image",
+      imageEnd: "End image",
       prompt: "Prompt",
       video: "Video",
       request: "Request",
-      imageSlot: "Image goes here",
-      videoSlot: "Video goes here",
-      note: "The video was made by pasting the E2P.AI prompt into a video generation tool. E2P.AI only writes the prompt.",
+      choose: "Choose an example",
+      copy: "Copy prompt",
+      copied: "Copied ✓",
+      try: "Try it with this image",
+      all: "See all examples",
+      note: "These are AI videos made by pasting the E2P.AI prompt into MiniMax H3. E2P.AI only writes the prompt.",
     },
     pace: {
       title: "Same request, different pace",

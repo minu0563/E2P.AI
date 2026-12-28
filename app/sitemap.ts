@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 /** 공개 페이지 목록. 언어별 주소(/ko/..., /en/...)를 모두 알리고 서로를 언어 대체 주소로 묶는다 */
 const PAGES: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
+  { path: "/examples", priority: 0.8, changeFrequency: "weekly" },
   { path: "/guide", priority: 0.8, changeFrequency: "monthly" },
   { path: "/guide/minimax-h3", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guide/wan-2-2", priority: 0.9, changeFrequency: "monthly" },

@@ -37,6 +37,7 @@ export const NAV_TOOLS = [
 
 /** 넓은 화면 머리글에는 FAQ를 빼고(바닥글에 있음), 휴대폰 메뉴에는 모두 넣는다 */
 export const NAV_MORE = [
+  { href: "/examples", key: "examples" },
   { href: "/guide", key: "guide" },
   { href: "/news", key: "news" },
   { href: "/faq", key: "faq" },

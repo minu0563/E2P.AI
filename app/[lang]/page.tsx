@@ -7,10 +7,11 @@ import { MODELS, SHOWCASE } from "@/lib/showcase";
 import { SITE } from "@/lib/site";
 import appConfig from "@/config/app.json";
 import credits from "@/config/credits.json";
-import { hasSessionCookie } from "@/lib/auth";
-import { GUEST, guestTrialEnabled } from "@/lib/guest";
+import { GUEST } from "@/lib/guest";
+import { trialVisible } from "@/lib/trial-visible";
 import { MODEL_SLUGS } from "@/lib/profile";
 import { turnstileSiteKey } from "@/lib/turnstile";
+import { ExamplePicker } from "@/components/example-view";
 import { TrialCard } from "./trial-card";
 import { ScrollReveal, TypingDemo } from "./home-motion";
 import "./home.css";
@@ -65,11 +66,9 @@ export default async function Home() {
   const dict = await getDictionary();
   const locale = await getLocale();
   const t = dict.home;
-  const show = SHOWCASE[0];
-  const request = show.request[locale];
   // 로그인한 사람은 생성기를 쓰면 되므로 체험 대신 소개 애니메이션을 보여 준다. 봇 확인이 없으면 운영에서는 열지 않는다
   const siteKey = turnstileSiteKey();
-  const trial = guestTrialEnabled() && (!!siteKey || process.env.NODE_ENV !== "production") && !(await hasSessionCookie());
+  const trial = await trialVisible();
   return (
     <main>
       <JsonLd data={homeJsonLd(locale)} />
@@ -203,53 +202,14 @@ export default async function Home() {
         <div className="mx-auto w-full max-w-6xl px-4 py-24">
           <Heading label={`03 · ${t.showcase.label}`} title={t.showcase.title} />
 
-          <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1.25fr_auto_1fr] lg:gap-3">
-            {/* 이미지 */}
-            <figure data-reveal style={delay(0)} className="mx-auto flex w-full max-w-[300px] flex-col lg:max-w-none">
-              <StageLabel n={1} text={t.showcase.image} />
-              <div className="relative aspect-[9/16] overflow-hidden rounded-lg border border-border bg-surface">
-                {show.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- 운영자가 넣는 정적 예시 이미지
-                  <img src={show.image} alt="" className="size-full object-cover" />
-                ) : (
-                  <Slot text={t.showcase.imageSlot} hint="public/showcase/1-image.jpg → lib/showcase.ts" />
-                )}
-              </div>
-            </figure>
+          <ExamplePicker items={SHOWCASE.slice(0, 4)} locale={locale} trial={trial} t={t.showcase} />
 
-            <Arrow />
-
-            {/* 프롬프트 */}
-            <figure data-reveal style={delay(2)} className="flex flex-col">
-              <StageLabel n={2} text={t.showcase.prompt} />
-              <div className="flex flex-1 flex-col rounded-lg bg-text p-5 text-bg">
-                <p className="font-mono text-[11px] opacity-50">
-                  {t.showcase.request}
-                </p>
-                <p className="mt-1 text-lg font-semibold tracking-tight">“{request}”</p>
-                <div className="my-4 h-px bg-bg/15" />
-                <pre className="flex-1 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap opacity-80">
-                  {show.prompt}
-                </pre>
-              </div>
-            </figure>
-
-            <Arrow />
-
-            {/* 영상 */}
-            <figure data-reveal style={delay(4)} className="mx-auto flex w-full max-w-[300px] flex-col lg:max-w-none">
-              <StageLabel n={3} text={t.showcase.video} />
-              <div className="relative aspect-[9/16] overflow-hidden rounded-lg border border-border bg-surface">
-                {show.video ? (
-                  <video src={show.video} poster={show.image ?? undefined} autoPlay muted loop playsInline preload="metadata" className="size-full object-cover" />
-                ) : (
-                  <Slot text={t.showcase.videoSlot} hint="public/showcase/1-video.mp4 → lib/showcase.ts" play />
-                )}
-              </div>
-            </figure>
+          <div className="mt-8 flex flex-col gap-3 text-xs text-faint sm:flex-row sm:items-baseline sm:justify-between">
+            <p>{t.showcase.note}</p>
+            <LocaleLink href="/examples" className="shrink-0 text-sm font-medium text-text underline decoration-border underline-offset-4 hover:decoration-accent">
+              {t.showcase.all} →
+            </LocaleLink>
           </div>
-
-          <p className="mt-6 text-xs text-faint">{t.showcase.note}</p>
         </div>
       </section>
 
@@ -383,36 +343,5 @@ export default async function Home() {
         </div>
       </section>
     </main>
-  );
-}
-
-function StageLabel({ n, text }: { n: number; text: string }) {
-  return (
-    <figcaption className="mb-3 flex items-baseline gap-2">
-      <span className="font-mono text-xs text-accent">0{n}</span>
-      <span className="font-semibold">{text}</span>
-    </figcaption>
-  );
-}
-
-function Arrow() {
-  return (
-    <span aria-hidden className="home-arrow-x grid place-items-center py-1 font-mono text-xl text-accent lg:pt-8">
-      <span className="lg:hidden">↓</span>
-      <span className="hidden lg:inline">→</span>
-    </span>
-  );
-}
-
-/** 파일을 넣기 전 자리 표시 */
-function Slot({ text, hint, play }: { text: string; hint: string; play?: boolean }) {
-  return (
-    <div className="home-hatch flex size-full flex-col items-center justify-center gap-3 p-4 text-center">
-      {play && (
-        <span className="grid size-12 place-items-center rounded-full border border-line bg-bg text-sm">▶</span>
-      )}
-      <span className="rounded bg-bg px-2 py-0.5 text-sm font-medium">{text}</span>
-      <span className="rounded bg-bg px-2 py-0.5 font-mono text-[10px] text-faint">{hint}</span>
-    </div>
   );
 }

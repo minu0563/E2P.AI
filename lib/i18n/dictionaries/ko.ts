@@ -15,7 +15,7 @@ const ko = {
     description:
       "E2P.AI — Everything to Prompt. 이미지와 짧은 설명을 영상 모델용 프롬프트 텍스트로 바꿔 주는 도구입니다. 이미지·영상은 생성하지 않습니다.",
   },
-  nav: { generate: "생성기", convert: "변환기", fit: "편집기", guide: "가이드", news: "새 소식", faq: "FAQ" },
+  nav: { generate: "생성기", convert: "변환기", fit: "편집기", examples: "예시", guide: "가이드", news: "새 소식", faq: "FAQ" },
   menu: {
     open: "메뉴 열기",
     close: "메뉴 닫기",
@@ -165,12 +165,16 @@ const ko = {
       label: "실제 예시",
       title: "사진 한 장이 영상이 되기까지",
       image: "이미지",
+      imageEnd: "끝 이미지",
       prompt: "프롬프트",
       video: "영상",
       request: "요청",
-      imageSlot: "이미지 자리",
-      videoSlot: "영상 자리",
-      note: "영상은 E2P.AI가 만든 프롬프트를 영상 생성 도구에 넣어 만든 결과입니다. E2P.AI는 프롬프트만 만듭니다.",
+      choose: "예시 고르기",
+      copy: "프롬프트 복사",
+      copied: "복사했어요 ✓",
+      try: "이 이미지로 해 보기",
+      all: "예시 모두 보기",
+      note: "영상은 E2P.AI가 만든 프롬프트를 MiniMax H3에 넣어 만든 AI 영상입니다. E2P.AI는 프롬프트만 만듭니다.",
     },
     pace: {
       title: "같은 요청, 다른 속도",

@@ -1,37 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CopyPrompt, tryHref } from "@/components/example-view";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { CopyPrompt } from "@/components/example-view";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import type { Locale } from "@/lib/i18n/config";
-import type { ShowcaseItem } from "@/lib/showcase";
+import { examplePath, tryHref, type ShowcaseItem } from "@/lib/showcase";
 
 type T = Dictionary["home"]["showcase"];
 type Props = { locale: Locale; trial: boolean; t: T };
 
 /**
  * 예시 갤러리: 시작 이미지만 모아 두고, 누르면 팝업에 영상·요청·프롬프트를 보여준다.
- * 어떤 예시가 열렸는지는 주소의 #이름으로 기억한다 → 링크로 바로 열 수 있고, 휴대폰 뒤로 가기로 팝업이 닫힌다.
+ * 팝업이 열리면 주소만 그 예시의 페이지(/examples/<slug>)로 바꾼다 → 새로 고침·공유 링크는 예시 페이지가 열리고, 휴대폰 뒤로 가기로 팝업이 닫힌다.
  */
 export function ExampleGallery({ items, ...rest }: Props & { items: ShowcaseItem[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const base = `/${rest.locale}/examples`;
+  const pathname = usePathname();
+  const item = items.find((x) => pathname === `/${rest.locale}${examplePath(x)}`);
   const openedHere = useRef(false);
 
+  // 예전 주소(/examples#chef)로 들어오면 그 예시 페이지로 보낸다
   useEffect(() => {
-    const sync = () => setOpenId(window.location.hash.slice(1) || null);
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
+    const old = items.find((x) => x.id === window.location.hash.slice(1));
+    if (old) window.location.replace(`/${rest.locale}${examplePath(old)}`);
+  }, [items, rest.locale]);
+
+  function open(e: MouseEvent, href: string) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // 새 탭으로 열면 예시 페이지
+    e.preventDefault();
+    openedHere.current = true;
+    window.history.pushState(null, "", href);
+  }
 
   function close() {
-    if (openedHere.current) {
-      openedHere.current = false;
-      window.history.back(); // hashchange가 닫는다
-    } else {
-      window.history.replaceState(null, "", window.location.pathname);
-      setOpenId(null);
-    }
+    if (openedHere.current) window.history.back();
+    else window.history.replaceState(null, "", base);
+    openedHere.current = false;
   }
 
   return (
@@ -43,8 +48,8 @@ export function ExampleGallery({ items, ...rest }: Props & { items: ShowcaseItem
           return (
             <li key={x.id} style={{ flex: `${r} 1 calc(var(--h) * ${r})`, maxWidth: `calc(var(--h) * ${r * 1.6})` }}>
               <a
-                href={`#${x.id}`}
-                onClick={() => (openedHere.current = true)}
+                href={`${base}/${x.slug}`}
+                onClick={(e) => open(e, `${base}/${x.slug}`)}
                 aria-haspopup="dialog"
                 className="group relative block overflow-hidden rounded-lg bg-surface outline-offset-2"
                 style={{ aspectRatio: r }}
@@ -61,26 +66,24 @@ export function ExampleGallery({ items, ...rest }: Props & { items: ShowcaseItem
         {/* 마지막 줄의 사진이 지나치게 커지지 않게 남는 자리를 채운다 */}
         <li aria-hidden className="grow-[999]" />
       </ul>
-      {items.map((x) => (
-        <ExampleDialog key={x.id} item={x} open={openId === x.id} onClose={close} {...rest} />
-      ))}
+      {item && <ExampleDialog key={item.id} item={item} onClose={close} {...rest} />}
     </>
   );
 }
 
 /** 넓은 화면: 영상이 대부분, 오른쪽에 요청·프롬프트. 좁은 화면: 영상 아래에 글, 버튼은 맨 아래 고정 */
-function ExampleDialog({ item, open, onClose, locale, trial, t }: Props & { item: ShowcaseItem; open: boolean; onClose: () => void }) {
+function ExampleDialog({ item, onClose, locale, trial, t }: Props & { item: ShowcaseItem; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
-    if (!d || !open) return;
+    if (!d) return;
     d.showModal();
     document.body.style.overflow = "hidden";
     return () => {
       d.close();
       document.body.style.overflow = "";
     };
-  }, [open]);
+  }, []);
 
   const thumb = "h-14 rounded object-cover";
   return (
@@ -96,24 +99,21 @@ function ExampleDialog({ item, open, onClose, locale, trial, t }: Props & { item
     >
       <div className="flex h-full flex-col lg:h-auto lg:min-h-[440px] lg:flex-row">
         <div className="flex shrink-0 items-center justify-center bg-black">
-          {/* 열렸을 때만 영상을 불러온다 */}
-          {open && (
-            <video
-              src={item.video}
-              poster={item.image}
-              autoPlay
-              muted
-              loop
-              controls
-              playsInline
-              aria-label={`${item.title[locale]} ${t.video}`}
-              className={
-                item.wide
-                  ? "aspect-video w-full object-cover lg:w-[min(calc(96vw-360px),1000px,calc(84vh*16/9))]"
-                  : "aspect-[9/16] h-[52dvh] object-cover lg:h-[min(84vh,800px)]"
-              }
-            />
-          )}
+          <video
+            src={item.video}
+            poster={item.image}
+            autoPlay
+            muted
+            loop
+            controls
+            playsInline
+            aria-label={`${item.title[locale]} ${t.video}`}
+            className={
+              item.wide
+                ? "aspect-video w-full object-cover lg:w-[min(calc(96vw-360px),1000px,calc(84vh*16/9))]"
+                : "aspect-[9/16] h-[52dvh] object-cover lg:h-[min(84vh,800px)]"
+            }
+          />
         </div>
 
         <div className="relative min-h-0 flex-1 lg:w-[360px] lg:flex-none">

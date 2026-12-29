@@ -3,13 +3,10 @@
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/ko";
 import type { Locale } from "@/lib/i18n/config";
-import type { ShowcaseItem } from "@/lib/showcase";
+import { tryHref, type ShowcaseItem } from "@/lib/showcase";
 
 type T = Dictionary["home"]["showcase"];
 
-/** 시작·끝 이미지 예시와 로그인한 사람은 생성기로, 나머지는 메인의 로그인 없는 체험으로 보낸다 */
-export const tryHref = (x: ShowcaseItem, locale: Locale, trial: boolean) =>
-  trial && !x.imageEnd ? `/${locale}?example=${x.id}` : `/${locale}/generate/h3?example=${x.id}`;
 
 /** 첫 화면: 예시 하나를 크게, 아래 썸네일로 바꾼다. 고른 예시의 영상만 불러온다 */
 export function ExamplePicker({ items, locale, trial, t }: { items: ShowcaseItem[]; locale: Locale; trial: boolean; t: T }) {

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { LOCALES } from "@/lib/i18n/config";
 import { GENERATOR_PATHS, localePath, siteUrl } from "@/lib/seo";
+import { SHOWCASE, examplePath } from "@/lib/showcase";
 
 // 주소(APP_URL)는 배포 환경 변수라 요청 때 만든다
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 const PAGES: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/examples", priority: 0.8, changeFrequency: "weekly" },
+  ...SHOWCASE.map((x) => ({ path: examplePath(x), priority: 0.7, changeFrequency: "monthly" as const })),
   { path: "/guide", priority: 0.8, changeFrequency: "monthly" },
   { path: "/guide/minimax-h3", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guide/wan-2-2", priority: 0.9, changeFrequency: "monthly" },

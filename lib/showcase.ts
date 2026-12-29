@@ -1,3 +1,5 @@
+import type { Locale } from "@/lib/i18n/config";
+
 /**
  * 메인 화면 "이미지 → 프롬프트 → 영상" 쇼케이스.
  * 이미지·영상 파일을 public/showcase/ 에 넣고 아래 경로를 채우면 자리 표시 대신 실제 파일이 나온다.
@@ -14,8 +16,10 @@ export const MODELS: { name: string; modes: ("i2v" | "t2i" | "i2i" | "t2v")[]; l
 ];
 
 export type ShowcaseItem = {
-  /** 주소에 쓰는 이름 (/examples#chef, /generate/h3?example=chef) */
+  /** 이미지 불러오기에 쓰는 이름 (/generate/h3?example=chef) */
   id: string;
+  /** 예시 페이지 주소 (/examples/<slug>). 공개한 뒤에는 바꾸지 않는다. 페이지 글은 lib/example-pages.ts */
+  slug: string;
   title: { ko: string; en: string };
   image: string;
   /** 끝 이미지 (시작·끝 이미지로 만든 예시) */
@@ -30,11 +34,18 @@ export type ShowcaseItem = {
   prompt: string;
 };
 
-/** 예시 추가: public/showcase/에 파일을 넣고 여기에 한 칸 더한다. 첫 화면은 앞의 4개, /examples는 전부 보여준다 */
+export const examplePath = (x: ShowcaseItem) => `/examples/${x.slug}`;
+
+/** 시작·끝 이미지 예시와 로그인한 사람은 생성기로, 나머지는 메인의 로그인 없는 체험으로 보낸다 */
+export const tryHref = (x: ShowcaseItem, locale: Locale, trial: boolean) =>
+  trial && !x.imageEnd ? `/${locale}?example=${x.id}` : `/${locale}/generate/h3?example=${x.id}`;
+
+/** 예시 추가: public/showcase/에 파일을 넣고 여기에 한 칸, lib/example-pages.ts에 페이지 글을 더한다. 첫 화면은 앞의 4개, /examples는 전부 보여준다 */
 export const SHOWCASE: ShowcaseItem[] = [
   {
     // AI로 만든 예시 이미지(실존 인물 없음) → E2P 프롬프트 → MiniMax H3 결과 영상(소리 제거, 재인코딩)
     id: "car",
+    slug: "sports-car-drive-by",
     title: { ko: "해안도로의 스포츠카", en: "Sports car on the coast" },
     thumb: "/showcase/car-thumb.webp",
     image: "/showcase/1-image.jpg",
@@ -50,6 +61,7 @@ non_diegetic_music: N/A`,
   },
   {
     id: "raincoat",
+    slug: "turn-around-and-smile",
     title: { ko: "비 오는 밤거리", en: "Rainy night street" },
     image: "/showcase/raincoat-image.jpg",
     thumb: "/showcase/raincoat-thumb.webp",
@@ -66,6 +78,7 @@ non_diegetic_music: N/A`,
   },
   {
     id: "chef",
+    slug: "chef-pan-flame",
     title: { ko: "주방의 요리사", en: "Chef at the stove" },
     image: "/showcase/chef-image.jpg",
     thumb: "/showcase/chef-thumb.webp",
@@ -82,6 +95,7 @@ non_diegetic_music: N/A`,
   },
   {
     id: "sketch",
+    slug: "sketch-to-real-car",
     title: { ko: "스케치가 진짜 차로", en: "Sketch to real car" },
     image: "/showcase/sketch-image.jpg",
     imageEnd: "/showcase/sketch-end.jpg",

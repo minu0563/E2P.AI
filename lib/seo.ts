@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale } from "@/lib/i18n";
 import { LOCALES, type Locale } from "@/lib/i18n/config";
+import type { ExamplePage } from "@/lib/example-pages";
+import type { ShowcaseItem } from "@/lib/showcase";
 import { SITE } from "@/lib/site";
 
 /**
@@ -113,6 +115,23 @@ export function breadcrumbJsonLd(locale: Locale, items: [string, string][]) {
       name,
       item: `${base}${localePath(locale, path)}`,
     })),
+  };
+}
+
+/** 예시 페이지의 영상 정보 (동영상 검색용). 절대 주소가 필요해서 APP_URL이 없으면 넣지 않는다 */
+export function exampleVideoJsonLd(locale: Locale, item: ShowcaseItem, page: ExamplePage) {
+  const base = siteUrl();
+  if (!base) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: page.seo.title[locale],
+    description: page.seo.description[locale],
+    thumbnailUrl: [`${base}${item.image}`],
+    contentUrl: `${base}${item.video}`,
+    uploadDate: `${page.published}T00:00:00+09:00`,
+    duration: `PT${page.seconds}S`,
+    inLanguage: locale,
   };
 }
 
